@@ -6891,24 +6891,25 @@ const ZL_R=[20,14.5,6,3.6],ZL_IN=[19.9,18.5,2.8,1.4],ZL_OUT=[23.3,18.5,2.8,1.4],
 const KM_W=48.4,KM_H=33,KM_BY=38.6;
 const _gD=(r,t)=>[t[0]-(r[0]+r[2]/2),t[1]-(r[1]+r[3]/2)];
 // 01.12.2026: Supermarkt – alle Verkaufs-Theken in einer Halle direkt am Zentrallager, Restaurant gleich daneben
-const SM_Y=24.2,SM_R=[8.2,20.7,27.2,7.0];
+const SM_Y=24.2,SM_R=[15.4,20.4,15.2,7.9];
 const _dST=_gD([6.4,4.8,3.2,1.1],[11.6,SM_Y]),_dPR=_gD([4.2,8.6,2.2,1.8],[15,5]),_dMI=_gD([13,.6,2.2,2.2],[22.5,4.5]),_dOV=_gD([17.3,.7,2.0,1.6],[30,4.2]),_dCN=_gD([14.4,8.2,3.2,1.1],[18.0,SM_Y]),
   _dKP=_gD([29.3,1.1,2.2,2.0],[37.5,4.6]),_dKC=_gD([30.6,8.7,3.2,1.1],[30.8,SM_Y]),_dLS=_gD([11.6,22.0,3.2,1.1],[24.4,SM_Y]),_dRS=_gD([19.0,20.5,3.4,1.5],[37,22]);
 const KB_MILL=_kT([13,.6,2.2,2.2],_dMI),KB_MIN=_kT([12.85,3.05,1.0,.8],_dMI),KB_MWS=_kT([14.0,3.05,.9,.8],_dMI),KB_MOUT=_kT([15.45,1.4,.9,.9],_dMI),
   KB_OVEN=_kT([17.3,.7,2.0,1.6],_dOV),KB_OIN=_kT([16.55,2.5,1.0,.8],_dOV),KB_OWS=_kT([17.75,2.5,.9,.8],_dOV),KB_OOUT=_kT([18.85,2.5,1.0,.8],_dOV),
-  KB_CNT=_kT([14.4,8.2,3.2,1.1],_dCN),KB_DROP=_kT([17.75,8.0,1.3,1.4],_dCN),KB_CASH=_kT([19.0,10.8],_dCN),KB_X=15.6+_dCN[0],KB_DY=_dCN[1];
-const KM_STAND=_kT([6.4,4.8,3.2,1.1],_dST),KM_DROP=_kT([9.85,4.3,1.4,1.5],_dST),KM_CASH=_kT([10.6,7.2],_dST),KM_PRESS=_kT([4.2,8.6,2.2,1.8],_dPR),KM_PIN=_kT([4.2,10.55,1.05,.85],_dPR),KM_POUT=_kT([5.35,10.55,1.05,.85],_dPR);
-const KM_SWS=_kT([5.3,4.5,.9,.8],_dST),KM_PWS=_kT([6.5,9.0,.85,.8],_dPR),KM_RX=7.5+_dST[0],KM_DY=_dST[1];
+  KB_CNT=[23.8,26.6,3.2,1.1],KB_DROP=[24.7,24.95,1.4,1.4],KB_CASH=[25.7,23.6],KB_X=25.0,KB_DY=26.6-8.2;
+// 01.12.2026: Supermarkt in U-Form – innen arbeitest du (offen zum Zentrallager), außen stehen die Kunden
+const KM_STAND=[18.0,26.6,3.2,1.1],KM_DROP=[18.9,24.95,1.4,1.4],KM_CASH=[19.7,23.6],KM_PRESS=_kT([4.2,8.6,2.2,1.8],_dPR),KM_PIN=_kT([4.2,10.55,1.05,.85],_dPR),KM_POUT=_kT([5.35,10.55,1.05,.85],_dPR);
+const KM_SWS=[20.9,25.25,.9,.8],KM_PWS=_kT([6.5,9.0,.85,.8],_dPR),KM_RX=19.1,KM_DY=26.6-4.8;
 const KC_POT=_kT([29.3,1.1,2.2,2.0],_dKP),KC_IN=_kT([28.3,3.55,1.1,.85],_dKP),KC_WS=_kT([29.7,3.55,.9,.8],_dKP),KC_OUT=_kT([30.9,3.55,1.1,.85],_dKP),
-  KC_CNT=_kT([30.6,8.7,3.2,1.1],_dKC),KC_DROP=_kT([34.1,8.5,1.3,1.4],_dKC),KC_CASH=_kT([35.6,11.4],_dKC),KC_X=32.2+_dKC[0],KC_DY=_dKC[1],KC_SCAP=30;
-const LS_WS=_kT([12.9,20.75,.9,.8],_dLS),LS_CNT=_kT([11.6,22.0,3.2,1.1],_dLS),LS_DROP=_kT([15.1,21.8,1.3,1.4],_dLS),LS_CASH=_kT([15.6,24.9],_dLS),LS_X=13.2+_dLS[0],LS_DY=_dLS[1];
+  KC_CNT=[28.9,21.4,1.1,3.2],KC_DROP=[27.25,22.3,1.4,1.4],KC_CASH=[25.7,21.3],KC_X=34.2,KC_DY=23-9.9,KC_SCAP=30,KC_Q=[30.8,23.0,1.1,0];
+const LS_WS=[17.35,20.6,.9,.8],LS_CNT=[16.0,21.4,1.1,3.2],LS_DROP=[17.35,22.3,1.4,1.4],LS_CASH=[19.7,21.3],LS_X=12.2,LS_DY=0,LS_Q=[15.2,23.0,-1.0,0];
 const RS_KIT=_kT([19.0,20.5,3.4,1.5],_dRS),RS_IN=_kT([18.9,22.3,1.1,.85],_dRS),RS_WS=_kT([20.25,22.3,.9,.8],_dRS),RS_PASS=_kT([21.35,22.3,1.2,.85],_dRS),RS_CASH=_kT([22.6,24.6],_dRS),RS_DECK=_kT([23.6,20.6,8.2,5.6],_dRS),
   RS_TB=[[25,21.9],[27.7,21.9],[30.4,21.9],[25,24.9],[27.7,24.9],[30.4,24.9]].map(p=>_kT(p,_dRS)),
   RS_D={S:{n:'Kaktus-Salat',i:'🥗',r:{k:2},p:30},U:{n:'Kaktus-Suppe',i:'🍲',r:{k:1,j:1},p:45},F:{n:'Kaktus-Pfannkuchen',i:'🥞',r:{m:1,j:1},p:60}};
 const KM_PADS=[
   {id:'f2',ico:'🌵',n:'Neues Feld',c:50,r:KM_FLD[1],rw:{kak:10}},
   {id:'bag',ico:'🎒',n:'Rucksack +8',c:90,r:[9.6,11.4,1.6,1.4],rw:{caps:150}},
-  {id:'cashier',ico:'👷',n:'Marktverkäufer',c:180,r:[8.5,21.4,1.4,1.2],rw:{kak:15}},
+  {id:'cashier',ico:'👷',n:'Marktverkäufer',c:180,r:[13.2,19.5,1.4,1.2],rw:{kak:15}},
   {id:'press',ico:'🧃',n:'Saftpresse',c:220,r:KM_PRESS,rw:{kak:15}},
   {id:'presser',ico:'👷',n:'Saft-Presser',c:300,r:[16.6,2.4,1.4,1.2],rw:{caps:200}},
   {id:'help',ico:'👷',n:'Ernte-Helfer',c:350,r:[2.6,8.6,1.5,1.2],rw:{caps:250}},
@@ -6920,8 +6921,8 @@ const KM_PADS=[
   {id:'lager',ico:'📦',n:'Zentrallager',c:1000,r:[21.6,15.3,2.8,2.0],rw:{caps:500}},
   {id:'zlw',ico:'👷',n:'Lagerarbeiter',c:1300,r:[26.8,16.6,1.4,1.2],rw:{kak:25}},
   {id:'limo',ico:'🍹',n:'Limo-Stand',c:2500,r:LS_CNT,rw:{kak:30}},
-  {id:'lmix',ico:'👷',n:'Limo-Mixer',c:3000,r:[21.9,21.0,1.3,1.1],rw:{caps:700}},
-  {id:'lfetch',ico:'👷',n:'Limo-Lieferant',c:3500,r:[27.3,21.0,1.3,1.1],rw:{kak:35}},
+  {id:'lmix',ico:'👷',n:'Limo-Mixer',c:3000,r:[10.0,19.6,1.3,1.1],rw:{caps:700}},
+  {id:'lfetch',ico:'👷',n:'Limo-Lieferant',c:3500,r:[8.4,19.6,1.3,1.1],rw:{kak:35}},
   {id:'bak',ico:'🥐',n:'Bäckerei',c:1500,r:KB_OVEN,rw:{kak:30}},
   {id:'miller',ico:'👷',n:'Müller',c:1800,r:[21.2,7.4,1.4,1.2],rw:{caps:800}},
   {id:'f4',ico:'🌵',n:'Bäckerei-Feld',c:2000,r:KM_F4,rw:{kak:35}},
@@ -6941,12 +6942,12 @@ const KM_PADS=[
 function kmRs(){const K=kmS();return K.rs||(K.rs={k:0,j:0,m:0,pass:{S:0,U:0,F:0},t:0,ck:null,cash:0,tc:[0,0,0,0,0,0]});}
 // 29.11.2026: Gebäude-Stufen – jede Stufe: schneller, mehr Platz, sichtbar größer
 const KM_BL=[{id:'farm',n:'Bauernhof',ico:'🌵',c:400,need:null,r:[10.4,5.6,1.3,1.1],d:'Kakteen wachsen schneller'},
-  {id:'stand',n:'Marktstand',ico:'🏪',c:300,need:null,r:[10.6,21.4,1.3,1.1],d:'mehr Platz im Stand'},
+  {id:'stand',n:'Marktstand',ico:'🏪',c:300,need:null,r:[14.8,19.6,1.3,1.1],d:'mehr Platz im Stand'},
   {id:'press',n:'Saftpresse',ico:'🧃',c:500,need:'press',r:[17.6,6.4,1.3,1.1],d:'presst schneller'},
   {id:'mill',n:'Windmühle',ico:'🌾',c:1500,need:'bak',r:[19.2,3.8,1.3,1.1],d:'mahlt schneller'},
   {id:'oven',n:'Backofen',ico:'🔥',c:2000,need:'bak',r:[32.2,3.4,1.3,1.1],d:'backt schneller'},
   {id:'candy',n:'Bonbon-Kessel',ico:'🍬',c:6000,need:'candy',r:[39.2,3.6,1.3,1.1],d:'kocht schneller'},
-  {id:'limo',n:'Limo-Stand',ico:'🍹',c:2000,need:'limo',r:[25.6,21.0,1.2,1.0],d:'mixt schneller'},
+  {id:'limo',n:'Limo-Stand',ico:'🍹',c:2000,need:'limo',r:[11.6,19.6,1.3,1.1],d:'mixt schneller'},
   {id:'resto',n:'Restaurant-Küche',ico:'🍽️',c:15000,need:'resto',r:[35.3,19.2,1.3,1.1],d:'kocht schneller'},
   {id:'zl',n:'Zentrallager',ico:'📦',c:1500,need:'lager',r:[16.3,18.6,1.3,1.1],d:'+100 Platz je Produkt'}],KM_BLMAX=10;
 const blLv=id=>((kmS().bl||{})[id]||1),blF=id=>1/(1+.12*(blLv(id)-1)),blCost=id=>Math.round(KM_BL.find(b=>b.id===id).c*Math.pow(1.8,blLv(id)-1));
@@ -7055,30 +7056,30 @@ function kmRestoStep(dt){const A=km,K=kmS(),R=kmRs(),cap=kmCap();if(!A.gst)A.gst
   RS_TB.forEach(([tx0,ty0],i)=>{if(R.tc[i]>0&&Math.hypot(A.x-tx0,A.y-ty0)<1.25){K.money+=R.tc[i];A.fx.push({x:tx0,y:ty0-.3,txt:'🪙 '+R.tc[i],col:'#ffd447',t:.8});R.tc[i]=0;}});
   if(R.cash>0&&Math.hypot(A.x-RS_CASH[0],A.y-RS_CASH[1])<.9){const tk=Math.min(R.cash,Math.max(1,Math.ceil(R.cash*dt*4)));R.cash-=tk;K.money+=tk;}}
 function kmLimoStep(dt){const A=km,K=kmS(),L=kmLs();if(!A.cust4)A.cust4=[];
-  if(A.dcd<=0&&kmIn(A.x,A.y,LS_DROP,.2)){let i=A.carry.lastIndexOf('j');if(i>=0&&L.j<15){A.carry.splice(i,1);L.j++;A.dcd=.07;A.fly.push({x:A.x,y:A.y,tx:LS_CNT[0]+2.6,ty:LS_CNT[1]+.5,it:'j',t:0});}
-    else{i=A.carry.lastIndexOf('k');if(i>=0&&L.k<30){A.carry.splice(i,1);L.k++;A.dcd=.06;A.fly.push({x:A.x,y:A.y,tx:LS_CNT[0]+2.6,ty:LS_CNT[1]+.5,it:'k',t:0});}}}
+  if(A.dcd<=0&&kmIn(A.x,A.y,LS_DROP,.2)){let i=A.carry.lastIndexOf('j');if(i>=0&&L.j<15){A.carry.splice(i,1);L.j++;A.dcd=.07;A.fly.push({x:A.x,y:A.y,tx:LS_CNT[0]+LS_CNT[2]/2,ty:LS_CNT[1]+LS_CNT[3]/2,it:'j',t:0});}
+    else{i=A.carry.lastIndexOf('k');if(i>=0&&L.k<30){A.carry.splice(i,1);L.k++;A.dcd=.06;A.fly.push({x:A.x,y:A.y,tx:LS_CNT[0]+LS_CNT[2]/2,ty:LS_CNT[1]+LS_CNT[3]/2,it:'k',t:0});}}}
   // Mixer am Stand: 1 Saft + 2 Kakteen → 2 Limo
   A.lWork=kmHas('lmix')||kmIn(A.x,A.y,LS_WS,.15);
-  if(A.lWork&&L.j>=1&&L.k>=2&&L.l<=18){L.t+=dt;if(L.t>=2.5*blF('limo')){L.t=0;L.j--;L.k-=2;L.l+=2;A.fx.push({x:LS_CNT[0]+2.6,y:LS_CNT[1]+.3,txt:'🍹 +2',col:'#ffe066',t:.9});}}else if(!(L.j>=1&&L.k>=2))L.t=0;
-  A.spawn4=(A.spawn4||2)-dt;if(A.spawn4<=0&&A.cust4.length<4){A.spawn4=3.5+Math.random()*3;A.cust4.push({x:50,y:33.6,want:'l',n:1+Math.floor(Math.random()*3),got:0,col:['#ffb0d0','#8ad8ff','#ffd06a','#c8a0ff','#ff9a6a','#9af07a'][Math.floor(Math.random()*6)],sp:['kugel','schlank','feige'][Math.floor(Math.random()*3)],st:'in'});}
-  A.scd4=(A.scd4||0)-dt;A.cust4.forEach(c=>{const qi=A.cust4.filter(o=>o.st!=='out').indexOf(c),ty=c.st==='out'?33.6:23.7+LS_DY+(qi%2)*.15,tx=c.st==='out'?50:LS_X+qi*1.0;
+  if(A.lWork&&L.j>=1&&L.k>=2&&L.l<=18){L.t+=dt;if(L.t>=2.5*blF('limo')){L.t=0;L.j--;L.k-=2;L.l+=2;A.fx.push({x:LS_CNT[0]+LS_CNT[2]/2,y:LS_CNT[1]+LS_CNT[3]/2,txt:'🍹 +2',col:'#ffe066',t:.9});}}else if(!(L.j>=1&&L.k>=2))L.t=0;
+  A.spawn4=(A.spawn4||2)-dt;if(A.spawn4<=0&&A.cust4.length<4){A.spawn4=3.5+Math.random()*3;A.cust4.push({x:LS_X,y:KM_BY,want:'l',n:1+Math.floor(Math.random()*3),got:0,col:['#ffb0d0','#8ad8ff','#ffd06a','#c8a0ff','#ff9a6a','#9af07a'][Math.floor(Math.random()*6)],sp:['kugel','schlank','feige'][Math.floor(Math.random()*3)],st:'in'});}
+  A.scd4=(A.scd4||0)-dt;A.cust4.forEach(c=>{const qi=A.cust4.filter(o=>o.st!=='out').indexOf(c),ty=c.st==='out'?KM_BY:LS_Q[1]+(qi%2)*.15,tx=c.st==='out'?LS_X:LS_Q[0]+qi*LS_Q[2];
     const dx=tx-c.x,dy=ty-c.y,l=Math.hypot(dx,dy);if(l>.05){const s2=Math.min(l,(c.st==='out'?3:2.4)*dt);c.x+=dx/l*s2;c.y+=dy/l*s2;c.walk=1;}else c.walk=0;
     if(c.st!=='out'&&qi===0&&l<.1&&!(L.l>0)){c.wait=(c.wait||0)+dt;if(c.wait>(c.got?14:10)){c.st='out';c.mad=1;if(c.got)L.cash+=KM_PRICE.l*c.got;}}
     if(c.st!=='out'&&qi===0&&l<.1&&A.scd4<=0&&L.l>0){c.wait=0;L.l--;c.got++;A.scd4=.35;if(c.got>=c.n){c.st='out';const pay=KM_PRICE.l*c.n;L.cash+=pay;A.fx.push({x:c.x+.6,y:c.y,txt:'+🪙 '+pay,col:'#ffd447',t:1});}}});
-  A.cust4=A.cust4.filter(c=>!(c.st==='out'&&c.x>49.6));
+  A.cust4=A.cust4.filter(c=>!(c.st==='out'&&c.y>KM_BY-.1));
   if(L.cash>0&&Math.hypot(A.x-LS_CASH[0],A.y-LS_CASH[1])<.9){const tk=Math.min(L.cash,Math.max(1,Math.ceil(L.cash*dt*4)));L.cash-=tk;K.money+=tk;if(Math.random()<.5)A.fly.push({x:LS_CASH[0],y:LS_CASH[1],t:0,cx:3});}}
 function kmCandyStep(dt){const A=km,K=kmS(),C=kmCd(),cap=kmCap();if(!A.cust3)A.cust3=[];
   if(A.dcd<=0){const at=z=>kmIn(A.x,A.y,z,.2);
     if(at(KC_IN)){let i=A.carry.lastIndexOf('j');if(i>=0&&C.j<20){A.carry.splice(i,1);C.j++;A.dcd=.07;A.fly.push({x:A.x,y:A.y,tx:KC_POT[0]+1.1,ty:KC_POT[1]+1,it:'j',t:0});}
       else{i=A.carry.lastIndexOf('m');if(i>=0&&C.m<10){A.carry.splice(i,1);C.m++;A.dcd=.07;A.fly.push({x:A.x,y:A.y,tx:KC_POT[0]+1.1,ty:KC_POT[1]+1,it:'m',t:0});}}}
     else if(at(KC_OUT)){if(C.out>0&&A.carry.length<cap){C.out--;A.carry.push('n');A.dcd=.06;}}
-    else if(at(KC_DROP)){const i=A.carry.lastIndexOf('n');if(i>=0&&C.st<KC_SCAP){A.carry.splice(i,1);C.st++;A.dcd=.06;A.fly.push({x:A.x,y:A.y,tx:KC_CNT[0]+2.4,ty:KC_CNT[1]+.5,it:'n',t:0});}}}
+    else if(at(KC_DROP)){const i=A.carry.lastIndexOf('n');if(i>=0&&C.st<KC_SCAP){A.carry.splice(i,1);C.st++;A.dcd=.06;A.fly.push({x:A.x,y:A.y,tx:KC_CNT[0]+KC_CNT[2]/2,ty:KC_CNT[1]+KC_CNT[3]/2,it:'n',t:0});}}}
   // Kessel: kocht nur, wenn jemand am Kochplatz steht
   A.cWork=kmHas('cook')||kmIn(A.x,A.y,KC_WS,.15);
   if(A.cWork&&C.j>=2&&C.m>=1&&C.out<=36){C.t+=dt;if(C.t>=4*blF('candy')){C.t=0;C.j-=2;C.m--;C.out+=4;A.fx.push({x:KC_OUT[0]+.5,y:KC_OUT[1]+.4,txt:'🍬 +4',col:'#ff8ad0',t:.9});}}else if(!(C.j>=2&&C.m>=1))C.t=0;
   // Kunden
   A.spawn3=(A.spawn3||1.5)-dt;if(A.spawn3<=0&&A.cust3.length<4){A.spawn3=3.2+Math.random()*2.5;A.cust3.push({x:KC_X,y:KM_BY,want:'n',n:2+Math.floor(Math.random()*4),got:0,col:['#ffb0d0','#8ad8ff','#ffd06a','#c8a0ff','#ff9a6a','#9af07a'][Math.floor(Math.random()*6)],sp:['kugel','schlank','feige'][Math.floor(Math.random()*3)],st:'in'});}
-  A.scd3=(A.scd3||0)-dt;A.cust3.forEach(c=>{const qi=A.cust3.filter(o=>o.st!=='out').indexOf(c),ty=c.st==='out'?KM_BY:10.4+KC_DY+qi*1.1,tx=c.st==='out'?KC_X+.8:KC_X-.1+(qi%2)*.15;
+  A.scd3=(A.scd3||0)-dt;A.cust3.forEach(c=>{const qi=A.cust3.filter(o=>o.st!=='out').indexOf(c),ty=c.st==='out'?KM_BY:KC_Q[1]+(qi%2)*.15,tx=c.st==='out'?KC_X+.8:KC_Q[0]+qi*KC_Q[2];
     const dx=tx-c.x,dy=ty-c.y,l=Math.hypot(dx,dy);if(l>.05){const s2=Math.min(l,(c.st==='out'?3:2.4)*dt);c.x+=dx/l*s2;c.y+=dy/l*s2;c.walk=1;}else c.walk=0;
     if(c.st!=='out'&&qi===0&&l<.1&&!(C.st>0)){c.wait=(c.wait||0)+dt;if(c.wait>(c.got?14:10)){c.st='out';c.mad=1;if(c.got)C.cash+=KM_PRICE.n*c.got;}}
     if(c.st!=='out'&&qi===0&&l<.1&&A.scd3<=0&&C.st>0){c.wait=0;C.st--;c.got++;A.scd3=.3;if(c.got>=c.n){c.st='out';const pay=KM_PRICE.n*c.n;C.cash+=pay;A.fx.push({x:c.x+.6,y:c.y,txt:'+🪙 '+pay,col:'#ffd447',t:1});}}});
@@ -7240,9 +7241,10 @@ function kmBg(){if(kmBgC)return kmBgC;const k=1.15,TW=KM_TW,TH=KM_TH,ox=(KM_BY+4
   // Supermarkt-Boden
   {const [hx,hy,hw,hd]=SM_R;poly([P(hx-.15,hy-.15),P(hx+hw+.15,hy-.15),P(hx+hw+.15,hy+hd+.15),P(hx-.15,hy+hd+.15)],'#8a8478');for(let x=hx;x<hx+hw-.01;x+=.8)for(let y=hy;y<hy+hd-.01;y+=.8)poly([P(x+.03,y+.03),P(x+.77,y+.03),P(x+.77,y+.77),P(x+.03,y+.77)],(Math.round(x/.8)+Math.round(y/.8))%2?'#f2eee4':'#dcd6c8');}
   // Kundenwege zur Promenade
-  const lane=(X,y0,col1,col2,col3)=>{const ww=1.7;y0=Math.max(y0,SM_R[1]+SM_R[3]);poly([P(X-ww/2,y0),P(X+ww/2,y0),P(X+ww/2,33),P(X-ww/2,33)],col1);for(let y=y0+.2;y<33;y+=.5)for(let q3=0;q3<3;q3++){const [cx,cy]=P(X-ww/2+.3+q3*.55,y+(q3%2)*.25);g.fillStyle=(Math.floor(y*2)+q3)%3?col2:col3;g.beginPath();g.ellipse(cx,cy,TW*.11,TH*.11,0,0,7);g.fill();}};
+  const lane=(X,y0,col1,col2,col3)=>{const ww=1.7;if(X>SM_R[0]&&X<SM_R[0]+SM_R[2])y0=Math.max(y0,SM_R[1]+SM_R[3]);poly([P(X-ww/2,y0),P(X+ww/2,y0),P(X+ww/2,33),P(X-ww/2,33)],col1);for(let y=y0+.2;y<33;y+=.5)for(let q3=0;q3<3;q3++){const [cx,cy]=P(X-ww/2+.3+q3*.55,y+(q3%2)*.25);g.fillStyle=(Math.floor(y*2)+q3)%3?col2:col3;g.beginPath();g.ellipse(cx,cy,TW*.11,TH*.11,0,0,7);g.fill();}};
   const cashC=(x,y)=>{const [cx,cy]=P(x,y);g.strokeStyle='#ffd447aa';g.setLineDash([5,4]);g.lineWidth=2;g.beginPath();g.ellipse(cx,cy,30,16,0,0,7);g.stroke();g.setLineDash([]);};
   lane(KM_RX,6+KM_DY,'#b89068','#c8a078','#a88058');
+  if(kmHas('limo'))lane(LS_X,LS_Q[1],'#e8c860','#f4d880','#d8b040');
   if(kmHas('bak')){lane(KB_X,9.3+KB_DY,'#b89068','#c8a078','#a88058');cashC(KB_CASH[0],KB_CASH[1]);}
   if(kmHas('candy')){lane(KC_X,9.9+KC_DY,'#d8a0b8','#e8b8cc','#c888a8');cashC(KC_CASH[0],KC_CASH[1]);}
   if(kmHas('limo'))cashC(LS_CASH[0],LS_CASH[1]);
@@ -7298,8 +7300,9 @@ function km3GroundTex(){const w=Math.round((K3X1-K3X0)*K3PX),h=Math.round((K3Y1-
     let si=0;for(let d=.2;d<l;d+=.4)for(let o=-wd/2+.2;o<wd/2-.1;o+=.36){si++;const v=vRn(si+key*13);g.fillStyle=v<.33?'#dcc098':v<.66?'#ccad86':'#bc9a72';g.beginPath();g.ellipse((d+((si%2)?.12:0))*U,o*U,.17*U,.14*U,0,0,7);g.fill();}g.restore();};
   const c0=[ZL_R[0]+ZL_R[2]/2,ZL_R[1]+ZL_R[3]/2];[[8,7.7],[15,7.2],[22.5,7],[30,6.4],[37.5,7.2],[36.6,21]].forEach(([tx,ty],i)=>cob(c0[0],c0[1],tx,ty,1.6,i+1));
   // Supermarkt-Boden: helle Fliesen
-  {const [hx,hy,hw,hd]=SM_R;rect(hx-.15,hy-.15,hw+.3,hd+.3,'#8a8478');for(let x=hx;x<hx+hw-.01;x+=.8)for(let y=hy;y<hy+hd-.01;y+=.8)rect(x+.03,y+.03,.74,.74,(Math.round(x/.8)+Math.round(y/.8))%2?'#f2eee4':'#dcd6c8');}
-  const lane=(X,y0)=>cob(X,Math.max(y0,SM_R[1]+SM_R[3]),X,33,1.7,X);lane(KM_RX,6+KM_DY);if(kmHas('bak'))lane(KB_X,9.3+KB_DY);if(kmHas('candy'))lane(KC_X,9.9+KC_DY);
+  {const [hx,hy,hw,hd]=SM_R;rect(hx-.3,hy-.3,hw+.6,hd+.6,'#d84a3a');for(let x=hx-.3;x<hx+hw+.3;x+=.6){rect(x,hy-.3,.3,.3,'#fff');rect(x+.3,hy+hd,.3,.3,'#fff');}for(let y=hy-.3;y<hy+hd+.3;y+=.6){rect(hx-.3,y,.3,.3,'#fff');rect(hx+hw,y+.3,.3,.3,'#fff');}rect(hx,hy,hw,hd,'#cfc8b8');for(let x=hx;x<hx+hw-.01;x+=.8)for(let y=hy;y<hy+hd-.01;y+=.8)rect(x+.03,y+.03,.74,.74,(Math.round(x/.8)+Math.round(y/.8))%2?'#f6f2e8':'#e2dccc');
+   g.strokeStyle='#c8a050';g.lineWidth=4;g.setLineDash([10,8]);g.strokeRect(...Q(17.6,20.6),(27-17.6)*U,(26.3-20.6)*U);g.setLineDash([]);}
+  const lane=(X,y0)=>cob(X,X>SM_R[0]&&X<SM_R[0]+SM_R[2]?Math.max(y0,SM_R[1]+SM_R[3]):y0,X,33,1.7,X);lane(KM_RX,6+KM_DY);if(kmHas('limo'))lane(LS_X,LS_Q[1]);if(kmHas('bak'))lane(KB_X,9.3+KB_DY);if(kmHas('candy'))lane(KC_X,9.9+KC_DY);
   const cashC=p=>{const [cx,cy]=Q(p[0],p[1]);g.strokeStyle='#e8b830';g.setLineDash([8,6]);g.lineWidth=3;g.beginPath();g.arc(cx,cy,.75*U,0,7);g.stroke();g.setLineDash([]);};
   cashC(KM_CASH);if(kmHas('bak'))cashC(KB_CASH);if(kmHas('candy'))cashC(KC_CASH);if(kmHas('limo'))cashC(LS_CASH);
   if(kmHas('resto')){const [dx,dy,dw,dd]=RS_DECK;rect(dx,dy,dw,dd,'#b8834a');g.strokeStyle='#8a5a2a';g.lineWidth=2;for(let x=dx;x<=dx+dw+.01;x+=.45){g.beginPath();g.moveTo(...Q(x,dy));g.lineTo(...Q(x,dy+dd));g.stroke();}cashC(RS_CASH);}
@@ -7412,7 +7415,7 @@ function km3Plants(){const T=THREE,Z=K3.R,A=km,n=A.plants.length;
   const P=Z.pl;A.plants.forEach((p,i)=>{const s1=1.7*(.3+.7*p.g);P.M.makeScale(s1,s1,s1).setPosition(p.x,.16,p.y);for(const q of P.parts){if(q.fl&&p.g<1)P.Q.makeScale(0,0,0);else P.Q.multiplyMatrices(P.M,q.L);q.m.setMatrixAt(i,P.Q);}});
   for(const q of P.parts){q.m.count=n;q.m.instanceMatrix.needsUpdate=true;}}
 // Marktbuden (Stand, Bäckerei, Bonbons, Limo): Theke, Pfosten, gestreifte Markise
-function km3Stall(st,Z,c1,c2,top,side,post){const T=THREE,[sx,sy,sw,sd]=Z,g=new T.Group();g.position.set(sx+sw/2,0,sy+sd/2);st.add(g);
+function km3Stall(st,Z,c1,c2,top,side,post,rot=0){const T=THREE,[sx,sy]=Z,sw=rot?Z[3]:Z[2],sd=rot?Z[2]:Z[3],g=new T.Group();g.position.set(sx+Z[2]/2,0,sy+Z[3]/2);g.rotation.y=rot;st.add(g);
   const wood=km3M(side);km3Box(g,sw,.7,sd,[wood,wood,km3M(top),wood,wood,wood],0,0,0);km3Box(g,sw+.14,.07,sd+.14,top,0,.7,0);
   for(let i=0;i<7;i++)km3Box(g,.03,.6,.02,km3M('#7a4a24'),-sw/2+.25+i*(sw-.5)/6,.05,sd/2+.005);
   for(const [x,z] of [[-sw/2,-sd/2],[sw/2,-sd/2],[-sw/2,sd/2],[sw/2,sd/2]])km3Cyl(g,.06,.07,2.05,post,x,0,z,8);
@@ -7429,12 +7432,16 @@ function km3Candy(p,x,y,z,i){const g=new THREE.Group(),m=km3M(K3CC[i%5],.4),b=ne
 function km3Umb(p,x,z,h,r,cols){const g=new THREE.Group();km3Cyl(g,.03,.03,h,'#8a8a8a',0,0,0,6);const c=document.createElement('canvas');c.width=256;c.height=8;const cg=c.getContext('2d');for(let k=0;k<8;k++){cg.fillStyle=k%2?'#ffffff':cols;cg.fillRect(k*32,0,32,8);}
   const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;const cn=new THREE.Mesh(new THREE.ConeGeometry(r,r*.45,16,1,true),new THREE.MeshStandardMaterial({map:tx,roughness:.8,side:THREE.DoubleSide}));cn.position.y=h;cn.castShadow=true;g.add(cn);g.position.set(x,0,z);p.add(g);return g;}
 function km3Builds2(st){const T=THREE,bd=K3.R.bd,DIR=new T.Vector3(1,0,1).normalize(),K=kmS();
-  // Supermarkt-Halle: Eckpfeiler, Eingangsbogen vorne mit Schild, Wimpelkette
-  {const [hx,hy,hw,hd]=SM_R,g=new T.Group();st.add(g);bd.sm={g};const pc=km3M('#e8e2d4'),H=2.6,mx=hx+hw/2,fy=hy+hd;
-    for(const [x,y] of [[hx,hy],[hx+hw,hy],[hx,fy],[hx+hw,fy]]){km3Cyl(g,.16,.18,H,pc,x,0,y,10);km3Box(g,.44,.12,.44,'#c8c0b0',x,0,y);km3Cyl(g,.22,.22,.12,'#d84a3a',x,H,y,10);}
-    for(const x of [mx-2.4,mx+2.4]){km3Cyl(g,.18,.2,3.2,'#d84a3a',x,0,fy,10);}km3Box(g,5.2,.5,.3,'#d84a3a',mx,3.0,fy);km3Box(g,5.2,.08,.32,'#ffffff',mx,3.5,fy);
-    const cols=['#ff5a5a','#ffd447','#5ac8f0','#6ad04a','#ff8ad0'];for(const [x0,x1] of [[hx,mx-2.4],[mx+2.4,hx+hw]])for(let i=0;i<=14;i++){const u=i/14,f=new T.Mesh(new T.ConeGeometry(.11,.24,3),km3M(cols[i%5],.7));f.rotation.x=Math.PI;f.position.set(x0+(x1-x0)*u,2.45-Math.sin(u*Math.PI)*.35,fy);g.add(f);}
-    for(let i=0;i<3;i++){const cg=new T.Group();cg.position.set(hx+.6+i*.32,0,hy+hd-.5);g.add(cg);const b=new T.Mesh(new T.BoxGeometry(.28,.22,.42),km3M('#a8b0b8',.3,{metalness:.6,transparent:true,opacity:.8}));b.position.y=.42;cg.add(b);km3Box(cg,.3,.03,.03,'#d84a3a',0,.55,-.24);for(const [x,z] of [[-.1,-.15],[.1,-.15],[-.1,.15],[.1,.15]]){const w=new T.Mesh(new T.SphereGeometry(.04,6,5),km3M('#333333'));w.position.set(x,.04,z);cg.add(w);}}}
+  // Supermarkt in U-Form: Laternen an den Ecken, Eingangsbogen mit Schild unten in der Mitte, Pflanzkübel, Wimpelketten
+  {const [hx,hy,hw,hd]=SM_R,g=new T.Group();st.add(g);bd.sm={g};const fy=hy+hd;
+    const lamp=(x,y)=>{km3Cyl(g,.07,.09,2.4,'#3a3a44',x,0,y,8);km3Box(g,.34,.1,.34,'#3a3a44',x,0,y);const gl=new T.Mesh(new T.SphereGeometry(.2,12,10),km3M('#fff4c8',.3,{emissive:new T.Color('#ffd88a'),emissiveIntensity:.6}));gl.position.set(x,2.55,y);g.add(gl);km3Cyl(g,.16,.22,.08,'#3a3a44',x,2.68,y,10);};
+    for(const [x,y] of [[hx,hy],[hx+hw,hy],[hx,fy],[hx+hw,fy]])lamp(x,y);
+    const pot=(x,y,c)=>{km3Cyl(g,.26,.2,.38,'#c86a3a',x,0,y,12);km3Cyl(g,.27,.27,.05,'#a8542a',x,.38,y,12);const b=new T.Mesh(new T.SphereGeometry(.32,10,8),km3M('#4a9a3a'));b.position.set(x,.68,y);b.castShadow=true;g.add(b);for(let k=0;k<4;k++){const f=new T.Mesh(new T.SphereGeometry(.06,6,5),km3M(c));f.position.set(x+Math.cos(k*1.6)*.25,.82+(k%2)*.08,y+Math.sin(k*1.6)*.25);g.add(f);}};
+    pot(hx+.5,fy-.5,'#ff6a9a');pot(hx+hw-.5,fy-.5,'#ffd447');pot(21.75,fy-.6,'#ff8ad0');pot(23.25,fy-.6,'#5ac8f0');
+    const mx=22.5;for(const x of [mx-1.25,mx+1.25])km3Cyl(g,.15,.17,3.1,'#d84a3a',x,0,fy,10);km3Box(g,3.1,.42,.26,'#d84a3a',mx,2.9,fy);km3Box(g,3.1,.07,.28,'#ffffff',mx,3.32,fy);
+    const cols=['#ff5a5a','#ffd447','#5ac8f0','#6ad04a','#ff8ad0'],bunt=(x0,y0,x1,y1,n)=>{for(let i=0;i<=n;i++){const u=i/n,f=new T.Mesh(new T.ConeGeometry(.1,.22,3),km3M(cols[i%5],.7));f.rotation.x=Math.PI;f.position.set(x0+(x1-x0)*u,2.25-Math.sin(u*Math.PI)*.3,y0+(y1-y0)*u);g.add(f);}};
+    bunt(hx,fy,mx-1.25,fy,10);bunt(mx+1.25,fy,hx+hw,fy,10);bunt(hx,hy,hx,fy,14);bunt(hx+hw,hy,hx+hw,fy,14);
+    for(let i=0;i<3;i++){const cg=new T.Group();cg.position.set(hx+1.2+i*.32,0,hy+.6);g.add(cg);const b=new T.Mesh(new T.BoxGeometry(.28,.22,.42),km3M('#a8b0b8',.3,{metalness:.6,transparent:true,opacity:.8}));b.position.y=.42;cg.add(b);km3Box(cg,.3,.03,.03,'#d84a3a',0,.55,-.24);for(const [x,z] of [[-.1,-.15],[.1,-.15],[-.1,.15],[.1,.15]]){const w=new T.Mesh(new T.SphereGeometry(.04,6,5),km3M('#333333'));w.position.set(x,.04,z);cg.add(w);}}}
   // Mühle
   if(kmHas('bak')){{const [x,y,w2,d2]=KB_MILL,g=new T.Group(),M=bd.mill={g};g.position.set(x+w2/2,0,y+d2/2);st.add(g);
     km3Cyl(g,1,1.05,.18,'#8a7a6a',0,0,0,20);const H=3,rb=.88,rt=.52;km3Cyl(g,rt,rb,H,km3M('#f2eadb',.9),0,.18,0,24);
@@ -7477,11 +7484,11 @@ function km3Builds2(st){const T=THREE,bd=K3.R.bd,DIR=new T.Vector3(1,0,1).normal
     C.bub=[];for(let q=0;q<5;q++){const b=new T.Mesh(new T.SphereGeometry(.05,8,6),km3M('#ffd0ec',.2));g.add(b);C.bub.push(b);}
     C.sp=new T.Group();C.sp.position.set(.15,1.38,0);g.add(C.sp);km3Box(C.sp,.06,1.1,.06,'#a8743e',0,0,0);
     C.o=[];for(let i=0;i<12;i++)C.o.push(km3Candy(st,KC_OUT[0]+.15+(i%4)*.26,0,KC_OUT[1]+.15+Math.floor(i/4)*.25,i));}
-  {const S0=bd.ccnt=km3Stall(st,KC_CNT,'#ff5a9a','#fff4f8','#fff0f4','#e890b0','#ffffff'),[sx,sy,sw,sd]=KC_CNT;S0.jar=[];
+  {const S0=bd.ccnt=km3Stall(st,KC_CNT,'#ff5a9a','#fff4f8','#fff0f4','#e890b0','#ffffff',Math.PI/2),sw=3.2,sd=1.1;S0.jar=[];
     for(let j=0;j<4;j++){const jg=new T.Group();jg.position.set(-sw/2+.4+j*.8,.77,-sd/2+.5);S0.g.add(jg);const gl=new T.Mesh(new T.CylinderGeometry(.18,.18,.5,16),km3M('#ffffff',.1,{transparent:true,opacity:.35}));gl.position.y=.25;jg.add(gl);km3Cyl(jg,.19,.19,.06,'#e85a9a',0,.5,0,16);
       const cs=[];for(let q=0;q<8;q++){const c=km3Candy(jg,(q%2?.06:-.06),.02+Math.floor(q/2)*.1,0,q+j);c.scale.setScalar(.8);cs.push(c);}S0.jar.push(cs);}}}
   // Limo-Stand
-  if(kmHas('limo')){const S0=bd.limo=km3Stall(st,LS_CNT,'#ffc828','#ffffff','#fff4d0','#f0c040','#ffffff'),[sx,sy,sw,sd]=LS_CNT;
+  if(kmHas('limo')){const S0=bd.limo=km3Stall(st,LS_CNT,'#ffc828','#ffffff','#fff4d0','#f0c040','#ffffff',-Math.PI/2),sw=3.2,sd=1.1;
     for(let k=0;k<8;k+=2)km3Box(S0.g,sw/8,.66,.02,'#ffffff',-sw/2+(k+.5)*sw/8,.02,sd/2+.01);
     const jg=new T.Group();jg.position.set(-sw/2+sw*.3,.77,-sd/2+.5);S0.g.add(jg);const gl=new T.Mesh(new T.CylinderGeometry(.24,.22,.75,16),km3M('#ffffff',.1,{transparent:true,opacity:.35}));gl.position.y=.375;jg.add(gl);
     S0.fill=new T.Mesh(new T.CylinderGeometry(.21,.2,1,16),km3M('#9af07a',.3,{transparent:true,opacity:.85}));jg.add(S0.fill);S0.cup=[];
@@ -7691,7 +7698,7 @@ function kmDraw(){const cv=$('kmCv');if(!cv||!km)return;const rw=cv.parentElemen
       if(c.st!=='out'){const txt=(c.want==='c'?'🎂':'🥖')+' '+(c.n-c.got);g.fillStyle='#fff';g.beginPath();g.roundRect(cx-22,cy-100,44,24,12);g.fill();g.beginPath();g.moveTo(cx-4,cy-77);g.lineTo(cx,cy-70);g.lineTo(cx+5,cy-77);g.fill();g.fillStyle='#3a2414';g.font='900 12px Nunito,system-ui';g.textAlign='center';g.fillText(txt,cx,cy-84);}
       else{g.font='14px system-ui';g.textAlign='center';g.fillText(c.mad?'😠':'😊',cx,cy-78);}}));}
   // Supermarkt-Schild
-  {const [hx,hy,hw,hd]=SM_R;add(hx+hy+hd,()=>{const [lx,ly]=P(hx+hw/2,hy+hd,D3?112:96);g.save();g.shadowColor='#0008';g.shadowBlur=6;g.fillStyle='#d84a3a';g.beginPath();g.roundRect(lx-78,ly-15,156,28,8);g.fill();g.restore();g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.roundRect(lx-78,ly-15,156,28,8);g.stroke();g.fillStyle='#fff';g.font='900 15px Nunito,system-ui';g.textAlign='center';g.fillText('🛒 SUPERMARKT',lx,ly+5);});}
+  {const [hx,hy,hw,hd]=SM_R;add(hx+hy+hd,()=>{const [lx,ly]=P(22.5,hy+hd,D3?112:96);g.save();g.shadowColor='#0008';g.shadowBlur=6;g.fillStyle='#d84a3a';g.beginPath();g.roundRect(lx-78,ly-15,156,28,8);g.fill();g.restore();g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.roundRect(lx-78,ly-15,156,28,8);g.stroke();g.fillStyle='#fff';g.font='900 15px Nunito,system-ui';g.textAlign='center';g.fillText('🛒 SUPERMARKT',lx,ly+5);});}
   // Zentrallager
   if(kmHas('lager')){const Z=kmZl();zoneD(ZL_IN,'#3aa82a','⬇ EINLAGERN',A.carry.some(i=>ZL_IT.includes(i)));zoneD(ZL_OUT,'#2a7ad0','⬆ AUSLAGERN',!A.carry.length);
     const [x,y,w2,d2]=ZL_R;addB('zl',ZL_R)(x+y+w2+d2,()=>{const em=['🌵','🧃','🌾','🥖','🎂','🍬','🍹'];if(!D3){box(x,y,w2,d2,58,'#d8b080','#8a5a30','#b8844a');
@@ -7754,7 +7761,7 @@ function kmDraw(){const cv=$('kmCv');if(!cv||!km)return;const rw=cv.parentElemen
       for(const [x2,y2] of [[sx,sy],[sx+sw,sy],[sx,sy+sd],[sx+sw,sy+sd]]){const [px,py]=P(x2,y2);g.fillStyle='#fff';g.fillRect(px-2,py-70,4,70);}
       const m=[P(sx-.15,sy-.15,70),P(sx+sw+.15,sy-.15,70),P(sx+sw+.15,sy+sd+.3,58),P(sx-.15,sy+sd+.3,58)],Lp=(p,q,u)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u],nearA=A.x>sx-1.5&&A.x<sx+sw+1.5&&A.y>sy-2.5&&A.y<sy+sd+1.5;g.save();g.globalAlpha=nearA?.28:.6;
       for(let i=0;i<8;i++){const a=Lp(m[0],m[1],i/8),b2=Lp(m[0],m[1],(i+1)/8),c2=Lp(m[3],m[2],(i+1)/8),e=Lp(m[3],m[2],i/8);g.fillStyle=i%2?'#ffffff':'#ffc828';g.beginPath();g.moveTo(...a);g.lineTo(...b2);g.lineTo(...c2);g.lineTo(...e);g.fill();}g.restore();
-      }const [lx,ly]=P(sx+sw/2,sy-.15,92);g.fillStyle='#e89a10';g.beginPath();g.roundRect(lx-40,ly-12,80,22,6);g.fill();g.fillStyle='#fff';g.font='900 12px Nunito,system-ui';g.textAlign='center';g.fillText('🍹 LIMO',lx,ly+3.5);
+      }const [lx,ly]=P(sx+sw/2,sy+sd/2,104);g.fillStyle='#e89a10';g.beginPath();g.roundRect(lx-40,ly-12,80,22,6);g.fill();g.fillStyle='#fff';g.font='900 12px Nunito,system-ui';g.textAlign='center';g.fillText('🍹 LIMO',lx,ly+3.5);
       const [qx,qy]=P(sx+sw/2,sy+sd,30);lbl(qx-36,qy+20,'🧃 '+L.j+' 🌵 '+L.k+' → 🍹 '+L.l);});}
     add(LS_CASH[0]+LS_CASH[1]+.3,()=>{const [cx,cy]=P(LS_CASH[0],LS_CASH[1]);const n=Math.min(24,Math.ceil(L.cash/15));for(let q=0;q<n;q++){const col=q%3,row=Math.floor(q/3)%2,lay=Math.floor(q/6);const bx=cx+(col-1)*11-row*6,by=cy-lay*5+row*5;g.fillStyle='#2a8a3a';g.fillRect(bx-7,by-4,14,6);g.fillStyle='#5ad06a';g.fillRect(bx-6,by-5,12,5);}if(L.cash>0)lbl(cx,cy-24-Math.floor(n/6)*5,'🪙 '+fmt(L.cash),'#ffd447');});
     (A.cust4||[]).forEach(c=>add(c.x+c.y+.2,()=>{const [cx,cy]=P(c.x,c.y);g.fillStyle='rgba(70,35,10,.28)';g.beginPath();g.ellipse(cx+3,cy+2,13,5,0,0,7);g.fill();kmFig(cx,cy,.6,{shape:c.sp,color:c.col,eyes:'normal',hat:'ohne'},{x:0,y:0,walk:!!c.walk,bob:c.walk?Math.abs(Math.sin(t*9+c.x))*-4:0,view:'f',gear:{}});
@@ -7787,7 +7794,7 @@ function kmDraw(){const cv=$('kmCv');if(!cv||!km)return;const rw=cv.parentElemen
       for(const [x2,y2] of [[sx,sy],[sx+sw,sy],[sx,sy+sd],[sx+sw,sy+sd]]){const [px,py]=P(x2,y2);g.fillStyle='#fff';g.fillRect(px-2,py-70,4,70);g.fillStyle='#ff5a9a';for(let q=0;q<7;q++)g.fillRect(px-2,py-66+q*10,4,4);}
       const m=[P(sx-.15,sy-.15,70),P(sx+sw+.15,sy-.15,70),P(sx+sw+.15,sy+sd+.3,58),P(sx-.15,sy+sd+.3,58)],L=(p,q,u)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u],nearA=A.x>sx-1.5&&A.x<sx+sw+1.5&&A.y>sy-2.5&&A.y<sy+sd+1.5;g.save();g.globalAlpha=nearA?.28:.55;
       for(let i=0;i<8;i++){const a=L(m[0],m[1],i/8),b2=L(m[0],m[1],(i+1)/8),c2=L(m[3],m[2],(i+1)/8),e=L(m[3],m[2],i/8);g.fillStyle=i%2?'#fff4f8':'#ff5a9a';g.beginPath();g.moveTo(...a);g.lineTo(...b2);g.lineTo(...c2);g.lineTo(...e);g.fill();}g.restore();
-      }const [lx,ly]=P(sx+sw/2,sy-.15,92);g.fillStyle='#c83a7a';g.beginPath();g.roundRect(lx-50,ly-12,100,22,6);g.fill();g.fillStyle='#fff0f6';g.font='900 12px Nunito,system-ui';g.textAlign='center';g.fillText('🍬 BONBONS',lx,ly+3.5);
+      }const [lx,ly]=P(sx+sw/2,sy+sd/2,104);g.fillStyle='#c83a7a';g.beginPath();g.roundRect(lx-50,ly-12,100,22,6);g.fill();g.fillStyle='#fff0f6';g.font='900 12px Nunito,system-ui';g.textAlign='center';g.fillText('🍬 BONBONS',lx,ly+3.5);
       const [qx,qy]=P(sx+sw/2,sy+sd,30);lbl(qx+40,qy+16,'🍬 '+C.st+'/'+KC_SCAP);});}
     // Geld
     add(KC_CASH[0]+KC_CASH[1]+.3,()=>{const [cx,cy]=P(KC_CASH[0],KC_CASH[1]);const n=Math.min(24,Math.ceil(C.cash/15));for(let q=0;q<n;q++){const col=q%3,row=Math.floor(q/3)%2,lay=Math.floor(q/6);const bx=cx+(col-1)*11-row*6,by=cy-lay*5+row*5;g.fillStyle='#2a8a3a';g.fillRect(bx-7,by-4,14,6);g.fillStyle='#5ad06a';g.fillRect(bx-6,by-5,12,5);}if(C.cash>0)lbl(cx,cy-24-Math.floor(n/6)*5,'🪙 '+fmt(C.cash),'#ffd447');});
@@ -8651,10 +8658,10 @@ const PATCHES=[
    hero:['🐉 Angriffe werden gezählt','Bei sehr hoher Kampfkraft wurden Angriffe auf den Welt- und Allianz-Boss nicht gezählt. Das ist behoben.'],
    items:()=>[['Nicht verloren:','Die fehlgeschlagenen Angriffe wurden nicht verbraucht – du hast sie heute noch.'],
      ['Kein Verlassen mehr:','Während ein Boss-Kampf läuft, sind die anderen Knöpfe im Fenster gesperrt, bis der Kampf vorbei ist.']]},
-  {id:'pn253',date:'2026-12-01',title:'Kaktus-Markt: der Supermarkt',hero:['🛒 Alle Läden unter einem Dach','Kaktus-Stand, Bäckerei, Limo-Stand und Bonbon-Theke stehen jetzt zusammen im neuen Supermarkt direkt am Zentrallager – das Restaurant gleich daneben. Keine langen Wege mehr zum Verkaufen.'],
-   items:()=>['🛒 Neue Supermarkt-Halle direkt vor dem Zentrallager','🏪 Kaktus-Stand, 🥐 Bäckerei, 🍹 Limo und 🍬 Bonbons nebeneinander – jede Theke mit eigener Kasse','📦 Regale auffüllen: am Lager AUSLAGERN, ein paar Schritte weiter auf das grüne Feld der Theke legen','🍽️ Das Restaurant steht gleich neben dem Supermarkt','🏭 Die Produktion (Felder, Presse, Mühle, Ofen, Bonbon-Kessel) bleibt, wo sie ist','👷 Helfer und Ausbau-Felder der Läden sind mit umgezogen','🏷️ Viel weniger Text im Bild: Ablage-Schilder nur, wenn du etwas Passendes trägst oder davor stehst · Preise und Vorräte nur in der Nähe · keine Helfer-Namensschilder mehr'],
-  en:{title:'Cactus Market: the supermarket',hero:['🛒 All shops under one roof','Cactus stand, bakery, lemonade stand and candy counter now stand together in the new supermarket right next to the central warehouse – the restaurant right beside it. No more long walks to sell.'],
-   items:()=>['🛒 New supermarket hall right in front of the central warehouse','🏪 Cactus stand, 🥐 bakery, 🍹 lemonade and 🍬 candy side by side – each counter with its own till','📦 Restock the shelves: TAKE OUT at the warehouse, then a few steps to the green pad of the counter','🍽️ The restaurant is right next to the supermarket','🏭 Production (fields, press, mill, oven, candy cauldron) stays where it is','👷 Shop helpers and upgrade pads moved along','🏷️ Much less text on screen: drop-off signs only when you carry something that fits or stand in front · prices and stock only up close · no more helper name tags']}},
+  {id:'pn253',date:'2026-12-01',title:'Kaktus-Markt: der Supermarkt',hero:['🛒 Alle Läden in einem Supermarkt','Kaktus-Stand, Bäckerei, Limo-Stand und Bonbon-Theke stehen jetzt zusammen in einem U-förmigen Supermarkt direkt am Zentrallager – das Restaurant gleich daneben. Keine langen Wege mehr zum Verkaufen.'],
+   items:()=>['🛒 Neuer Supermarkt in U-Form, offen zum Zentrallager: innen ist dein Arbeitsbereich, außen stehen die Kunden','🏪 Unten Kaktus-Stand und 🥐 Bäckerei, links 🍹 Limo, rechts 🍬 Bonbons – jede Theke mit eigener Kasse','📦 Regale auffüllen: am Lager AUSLAGERN, ein paar Schritte ins U und auf das grüne Feld der Theke legen · alle Kassen liegen innen','🎨 Fliesenboden mit rot-weißem Rand, Laternen, Pflanzkübel, Wimpelketten und großes Supermarkt-Schild','🍽️ Das Restaurant steht gleich neben dem Supermarkt · 🏭 die Produktion bleibt, wo sie ist','🏷️ Viel weniger Text im Bild: Ablage-Schilder nur, wenn du etwas Passendes trägst oder davor stehst · Preise und Vorräte nur in der Nähe · keine Helfer-Namensschilder mehr'],
+  en:{title:'Cactus Market: the supermarket',hero:['🛒 All shops in one supermarket','Cactus stand, bakery, lemonade stand and candy counter now stand together in a U-shaped supermarket right at the central warehouse – the restaurant right beside it. No more long walks to sell.'],
+   items:()=>['🛒 New U-shaped supermarket, open towards the central warehouse: inside is your work area, customers stand outside','🏪 Cactus stand and 🥐 bakery at the bottom, 🍹 lemonade on the left, 🍬 candy on the right – each counter with its own till','📦 Restock: TAKE OUT at the warehouse, a few steps into the U and onto the green pad of the counter · all tills are inside','🎨 Tiled floor with a red-and-white border, lanterns, flower pots, bunting and a big supermarket sign','🍽️ The restaurant is right next to the supermarket · 🏭 production stays where it is','🏷️ Much less text on screen: drop-off signs only when you carry something that fits or stand in front · prices and stock only up close · no more helper name tags']}},
   {id:'pn252',date:'2026-12-01',title:'Kaktus-Markt komplett in 3D',hero:['🧊 Der ganze Markt ist jetzt 3D','Alle Gebäude sind echte 3D-Modelle, die Figuren stehen mitten in der 3D-Welt – und 3D ist jetzt die Standard-Ansicht. Dazu gibt es eine Übersichtskarte und eine Hinweis-Leiste.'],
    items:()=>['🏪 Marktstand, Bäckerei-, Bonbon- und Limo-Theke mit Markisen und echter Ware auf der Theke','🧃 Saftpresse mit Drehrad · 🌾 Windmühle mit drehenden Flügeln · 🔥 Steinofen mit Ziegelkuppel, Flammen und Rauch','🍬 Kupferkessel mit blubberndem Sirup · 🍽️ Restaurant mit Küche, Tischen und Sonnenschirmen · 📦 Zentrallager mit Satteldach und Kisten im Tor','🌵 Kakteen auf den Feldern wachsen in 3D nach · 🧍 Alle Figuren laufen in der 3D-Welt und verschwinden richtig hinter Gebäuden','🗺️ Übersichtskarte unten rechts – sie dreht sich mit der Kamera und zeigt mit einem grünen Pfeil, wohin du gerade musst','💡 Hinweis-Leiste oben sagt dir immer, was als Nächstes zu tun ist','🏷️ Aufgeräumt: Namensschilder erscheinen erst, wenn du in der Nähe bist','🧊 3D ist jetzt Standard – mit „2D“ oben rechts geht es zurück zur alten Ansicht · ruckelt es, stellt sich die Grafik automatisch einfacher ein'],
   en:{title:'Cactus Market fully in 3D',hero:['🧊 The whole market is 3D now','All buildings are real 3D models, the characters stand right inside the 3D world – and 3D is now the default view. Plus a mini-map and a hint bar.'],
