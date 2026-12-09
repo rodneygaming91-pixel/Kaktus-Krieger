@@ -7905,7 +7905,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&km){kmS().
 $('kmBtn').onclick=kmOpen;
 // 09.12.2026: Mondsauger – eigenständiges Minispiel, Spielstand liegt getrennt (mondsauger_save_v1)
 function msOpen(){if(!$('modal').hidden||editing||pending||km||hd||sv)return;let ov=$('msOv');if(!ov){ov=document.createElement('div');ov.id='msOv';document.body.appendChild(ov);}
-ov.innerHTML='<iframe src="mondsauger.html?v=4" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
+ov.innerHTML='<iframe src="mondsauger.html?v=5" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
 $('msClose').onclick=msClose;}
 function msClose(){const ov=$('msOv');if(ov){const f=ov.querySelector('iframe');try{f&&f.contentWindow&&f.contentWindow.dispatchEvent(new Event('pagehide'));}catch(e){}ov.hidden=true;ov.innerHTML='';}document.body.classList.remove('hdon');lastHud='';}
 $('msBtn').onclick=msOpen;
@@ -8682,6 +8682,10 @@ const PATCHES=[
    hero:['🐉 Angriffe werden gezählt','Bei sehr hoher Kampfkraft wurden Angriffe auf den Welt- und Allianz-Boss nicht gezählt. Das ist behoben.'],
    items:()=>[['Nicht verloren:','Die fehlgeschlagenen Angriffe wurden nicht verbraucht – du hast sie heute noch.'],
      ['Kein Verlassen mehr:','Während ein Boss-Kampf läuft, sind die anderen Knöpfe im Fenster gesperrt, bis der Kampf vorbei ist.']]},
+  {id:'pn262',date:'2026-12-09',title:'Mondsauger: Bauen & Lager',hero:['🏗️ Du kannst jetzt bauen','Im Mondsauger gibt es den neuen Knopf „Bauen“. Das erste Gebäude ist das Lager – hier lagerst du Mondstaub ein. Presse und Fließbänder folgen.'],
+   items:()=>['📦 Lager kosten 150 Mondtaler und fassen 1.000 Mondstaub','🧹 Gebaut werden kann nur auf sauber gesaugtem Boden','🚗 Fahr mit vollem Tank hinein – der Staub wird automatisch eingelagert'],
+  en:{title:'Moon Sweeper: building & storage',hero:['🏗️ You can build now','Moon Sweeper has a new “Build” button. The first building is the storage – store your moon dust there. Press and conveyor belts are coming next.'],
+   items:()=>['📦 A storage costs 150 moon coins and holds 1,000 moon dust','🧹 You can only build on ground that has been vacuumed clean','🚗 Drive in with a full tank – the dust is stored automatically']}},
   {id:'pn261',date:'2026-12-09',title:'Mondsauger: Riesenmond & Zoom',hero:['🔭 Zoom bis in die Galaxie','Der Mond ist jetzt 10x so groß – und du kannst so weit rauszoomen, dass du ihn als ganze Kugel im Weltall siehst.'],
    items:()=>['🤏 Mit zwei Fingern zoomen oder mit den Knöpfen ＋ und －','🌍 Der Weltkugel-Knopf springt direkt zur ganzen Kugel und wieder zurück','🌕 Rundherum am Äquator kannst du den Mond komplett umfahren, oben und unten sind Nord- und Südpol','💰 Geld, Werkzeuge und Rover bleiben – der große Mond startet aber wieder ganz staubig'],
   en:{title:'Moon Sweeper: giant moon & zoom',hero:['🔭 Zoom out to the galaxy','The moon is now 10x bigger – and you can zoom out far enough to see it as a whole sphere in space.'],

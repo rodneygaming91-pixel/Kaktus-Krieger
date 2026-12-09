@@ -16,10 +16,17 @@
   #shopBtn { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0) + 72px); left: 50%; transform: translateX(-50%); background: #5ac8ff; color: #0b1530; border: none; border-radius: 999px; padding: 12px 28px; font-size: 18px; font-weight: 800; box-shadow: 0 4px 14px rgba(90,200,255,.5); display: none; }
   #zoomBox { position: fixed; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 74px); display: flex; flex-direction: column; gap: 8px; }
   #zoomBox button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(10,12,30,.8); color: #fff; font-size: 22px; font-weight: 800; padding: 0; }
-  #shop { position: fixed; left: 0; right: 0; bottom: 0; max-height: 75%; overflow-y: auto; background: #10142a; border-top: 2px solid #5ac8ff; border-radius: 18px 18px 0 0; padding: 16px 14px calc(env(safe-area-inset-bottom, 0) + 16px); color: #fff; display: none; z-index: 10; }
-  #shop h2 { margin: 0 0 4px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
-  #shop h3 { margin: 14px 0 6px; font-size: 14px; color: #9fb0d8; text-transform: uppercase; letter-spacing: .05em; }
-  #closeShop { background: none; border: none; color: #fff; font-size: 26px; padding: 0 6px; }
+  #buildBtn { position: fixed; left: 12px; top: calc(env(safe-area-inset-top, 0px) + 74px); background: rgba(10,12,30,.85); color: #fff; border: 1px solid rgba(255,200,90,.6); border-radius: 999px; padding: 10px 16px; font-size: 16px; font-weight: 800; }
+  #placeBar { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0) + 70px); background: rgba(10,12,30,.92); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; padding: 10px; color: #fff; display: none; z-index: 9; text-align: center; }
+  #placeBar .row { display: flex; gap: 8px; margin-top: 8px; }
+  #placeBar button { flex: 1; border: none; border-radius: 10px; padding: 12px; font-size: 16px; font-weight: 800; }
+  #placeOk { background: #46c06a; color: #062610; } #placeOk:disabled { background: #3a4060; color: #8890aa; }
+  #placeNo { background: #5a3040; color: #ffd6de; }
+  #placeTxt { font-size: 14px; font-weight: 700; }
+  #shop, #buildPanel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 75%; overflow-y: auto; background: #10142a; border-top: 2px solid #5ac8ff; border-radius: 18px 18px 0 0; padding: 16px 14px calc(env(safe-area-inset-bottom, 0) + 16px); color: #fff; display: none; z-index: 10; }
+  #buildPanel h2, #shop h2 { margin: 0 0 4px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
+  #buildPanel h3, #shop h3 { margin: 14px 0 6px; font-size: 14px; color: #9fb0d8; text-transform: uppercase; letter-spacing: .05em; }
+  #closeBuild, #closeShop { background: none; border: none; color: #fff; font-size: 26px; padding: 0 6px; }
   .item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(255,255,255,.06); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
   .item .info b { display: block; font-size: 16px; }
   .item .info span { font-size: 13px; color: #b5c0dc; }
@@ -43,6 +50,18 @@
   <button id="zAll" type="button" aria-label="Ganzer Mond" style="font-size:20px">🌍</button>
 </div>
 <button id="shopBtn">🛒 Shop</button>
+<button id="buildBtn" type="button">🏗️ Bauen</button>
+<div id="buildPanel">
+  <h2><span>🏗️ Bauen</span><button id="closeBuild">✕</button></h2>
+  <div id="buildMoney" style="color:#ffd36b;font-weight:700"></div>
+  <div style="font-size:13px;color:#b5c0dc;margin-top:4px">Gebäude gehen nur auf sauber gesaugtem Boden.</div>
+  <h3>Gebäude</h3>
+  <div id="buildList"></div>
+</div>
+<div id="placeBar">
+  <div id="placeTxt"></div>
+  <div class="row"><button id="placeNo" type="button">✕ Abbrechen</button><button id="placeOk" type="button">✓ Hier bauen</button></div>
+</div>
 <div id="shop">
   <h2><span>🛒 Station-Shop</span><button id="closeShop">✕</button></h2>
   <div id="shopMoney" style="color:#ffd36b;font-weight:700"></div>
@@ -171,7 +190,7 @@
   // ---------- Shop ----------
   const shopEl = document.getElementById('shop'), shopBtn = document.getElementById('shopBtn');
   let shopOpen = false;
-  shopBtn.onclick = () => { shopOpen = true; shopEl.style.display = 'block'; shopBtn.style.display = 'none'; renderShop(); };
+  shopBtn.onclick = () => { buildPanel.style.display = 'none'; shopOpen = true; shopEl.style.display = 'block'; shopBtn.style.display = 'none'; renderShop(); };
   document.getElementById('closeShop').onclick = () => { shopOpen = false; shopEl.style.display = 'none'; };
   function row(icon, title, desc, label, enabled, owned, onBuy) {
     const r = document.createElement('div'); r.className = 'item';
@@ -209,6 +228,126 @@
       }));
   }
 
+  // ---------- Gebäude (Schritt 1: Bau-Modus & Lager) ----------
+  const BG = 64, GNX = WX / BG, GNY = WY / BG;
+  const BTYPES = {
+    lager: { name: 'Lager', icon: '📦', cost: 150, w: 2, h: 2, cap: 1000, desc: 'Fasst 1.000 Mondstaub. Fahr mit vollem Tank hinein, um einzulagern.' },
+  };
+  let buildings = [];
+  let placing = null;
+  const gwrap = g => ((g % GNX) + GNX) % GNX;
+  function bOverlaps(t, gx, gy) {
+    const T = BTYPES[t];
+    for (const b of buildings) {
+      const U = BTYPES[b.t];
+      let dx = gwrap(b.gx - gx); if (dx >= GNX / 2) dx -= GNX;
+      if (dx < T.w && dx > -U.w && b.gy < gy + T.h && b.gy + U.h > gy) return true;
+    }
+    return false;
+  }
+  function whyNot(t, gx, gy) {
+    const T = BTYPES[t];
+    if (money < T.cost) return 'Zu wenig Mondtaler';
+    if (gy < 1 || gy + T.h > GNY - 1) return 'Zu nah am Pol';
+    if (bOverlaps(t, gx, gy)) return 'Hier steht schon etwas';
+    const cx = gx * BG + T.w * BG / 2, cy = gy * BG + T.h * BG / 2;
+    if (Math.hypot(wd(cx - station.x), cy - station.y) < station.r + Math.max(T.w, T.h) * BG / 2 + 10) return 'Zu nah an der Station';
+    for (let y = gy * BG / CELL; y < (gy + T.h) * BG / CELL; y++)
+      for (let x = gx * BG / CELL; x < (gx + T.w) * BG / CELL; x++)
+        if (dust[y * NX + (((x % NX) + NX) % NX)]) return 'Erst den Boden sauber saugen';
+    return null;
+  }
+  function inBuilding(b, x, y) {
+    const T = BTYPES[b.t], dx = wd(x - b.gx * BG);
+    const rx = dx < -T.w * BG ? dx + WX : dx;
+    return rx >= 0 && rx <= T.w * BG && y >= b.gy * BG && y <= (b.gy + T.h) * BG;
+  }
+  const buildPanel = document.getElementById('buildPanel'), placeBar = document.getElementById('placeBar');
+  const fmtN = n => n.toLocaleString('de-DE');
+  document.getElementById('buildBtn').onclick = () => {
+    if (placing) return;
+    shopOpen = false; shopEl.style.display = 'none';
+    buildPanel.style.display = 'block'; renderBuild();
+  };
+  document.getElementById('closeBuild').onclick = () => { buildPanel.style.display = 'none'; };
+  function renderBuild() {
+    document.getElementById('buildMoney').textContent = '🌙 ' + fmtN(money) + ' Mondtaler';
+    const bl = document.getElementById('buildList'); bl.innerHTML = '';
+    for (const [t, T] of Object.entries(BTYPES)) {
+      const n = buildings.filter(b => b.t === t).length;
+      bl.appendChild(row(T.icon, T.name + (n ? ' (' + n + ' gebaut)' : ''), T.desc, fmtN(T.cost) + ' 🌙', money >= T.cost, false, () => {
+        placing = { t }; buildPanel.style.display = 'none'; placeBar.style.display = 'block';
+        say('Fahr dorthin, wo es stehen soll', 2.5);
+      }));
+    }
+  }
+  document.getElementById('placeNo').onclick = () => { placing = null; placeBar.style.display = 'none'; };
+  document.getElementById('placeOk').onclick = () => {
+    if (!placing || placing.why) return;
+    const T = BTYPES[placing.t];
+    money -= T.cost;
+    buildings.push({ t: placing.t, gx: placing.gx, gy: placing.gy, st: { dust: 0 } });
+    say(T.icon + ' ' + T.name + ' gebaut!', 2);
+    placing = null; placeBar.style.display = 'none'; save();
+  };
+  function updatePlacing() {
+    if (!placing) return;
+    const T = BTYPES[placing.t];
+    placing.gx = gwrap(Math.round(player.x / BG - T.w / 2));
+    placing.gy = Math.round(player.y / BG - T.h / 2);
+    placing.why = whyNot(placing.t, placing.gx, placing.gy);
+    const ok = document.getElementById('placeOk'), txt = document.getElementById('placeTxt');
+    ok.disabled = !!placing.why;
+    const t = placing.why ? '❌ ' + placing.why : '✅ ' + T.icon + ' ' + T.name + ' kann hier stehen (' + fmtN(T.cost) + ' 🌙)';
+    if (txt.textContent !== t) txt.textContent = t;
+  }
+  // Mit vollem Tank ins Lager fahren = einlagern
+  let storeAcc = 0, storeMsgT = 0;
+  function storeIntoLager(dt) {
+    if (tank <= 0 || placing) return;
+    for (const b of buildings) {
+      if (b.t !== 'lager' || !inBuilding(b, player.x, player.y)) continue;
+      const free = BTYPES.lager.cap - b.st.dust;
+      if (free <= 0) { if (storeMsgT <= 0) { say('📦 Lager ist voll!', 1.5); storeMsgT = 2; } return; }
+      storeAcc += dt * Math.max(40, tankMax / 3);
+      const n = Math.min(free, tank, storeAcc | 0);
+      if (n > 0) { storeAcc -= n; tank -= n; b.st.dust += n; if (storeMsgT <= 0) { say('📦 Einlagern …', 1); storeMsgT = 1.2; } }
+      return;
+    }
+  }
+  function drawBuildings(z) {
+    for (const b of buildings) {
+      const T = BTYPES[b.t];
+      const x = player.x + wd(b.gx * BG - player.x), y = b.gy * BG, w = T.w * BG, h = T.h * BG;
+      if (b.t === 'lager') {
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 6, y + 8, w, h);
+        ctx.fillStyle = '#8a6a44'; ctx.strokeStyle = '#3d2c18'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#a7845a';
+        for (let k = 0; k < 4; k++) ctx.fillRect(x + 12, y + 18 + k * 24, w - 24, 10);
+        // Füllstand
+        const f = b.st.dust / T.cap;
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
+        ctx.fillStyle = f >= 1 ? '#ff7a7a' : '#d9dfee'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * f, 8);
+      }
+      if (z > 0.25) {
+        ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
+        const label = T.icon + ' ' + fmtN(b.st.dust) + ' / ' + fmtN(T.cap);
+        const tw = ctx.measureText(label).width + 14;
+        ctx.fillStyle = 'rgba(10,12,30,.8)'; ctx.beginPath(); ctx.roundRect(x + w / 2 - tw / 2, y - 26, tw, 22, 11); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillText(label, x + w / 2, y - 10);
+      }
+    }
+    if (placing && placing.gx !== undefined) {
+      const T = BTYPES[placing.t];
+      const x = player.x + wd(placing.gx * BG - player.x), y = placing.gy * BG;
+      ctx.fillStyle = placing.why ? 'rgba(255,80,80,.35)' : 'rgba(80,230,120,.35)';
+      ctx.strokeStyle = placing.why ? '#ff6b6b' : '#5be38a'; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
+      ctx.fillRect(x, y, T.w * BG, T.h * BG); ctx.strokeRect(x, y, T.w * BG, T.h * BG); ctx.setLineDash([]);
+      ctx.font = '40px system-ui'; ctx.textAlign = 'center'; ctx.fillText(T.icon, x + T.w * BG / 2, y + T.h * BG / 2 + 14);
+    }
+  }
+
   // ---------- Speichern & Laden ----------
   const SAVE_KEY = 'mondsauger_save_v1';
   const WORLD_VER = 2; // 2 = großer Kugel-Mond (16000 x 8000)
@@ -235,6 +374,7 @@
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, hasRover, laps, travelX,
+        buildings: buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st })),
         px: player.x, py: player.y, dust: packDust(), t: Date.now()
       }));
     } catch (e) {}
@@ -250,6 +390,7 @@
     laps = s.laps | 0;
     if (s.world === WORLD_VER) {
       travelX = +s.travelX || 0;
+      if (Array.isArray(s.buildings)) buildings = s.buildings.filter(b => BTYPES[b.t]).map(b => ({ t: b.t, gx: b.gx | 0, gy: b.gy | 0, st: { dust: (b.st && b.st.dust) | 0 } }));
       if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
       if (s.dust) {
         unpackDust(s.dust);
@@ -420,9 +561,11 @@
     if (Math.abs(travelX) >= WX) { travelX -= Math.sign(travelX) * WX; laps++; say('🌕 Mond umrundet! (' + laps + '×)', 3); }
 
     suck(); sell(dt);
+    updatePlacing(); storeIntoLager(dt); if (storeMsgT > 0) storeMsgT -= dt;
     const here = atStation();
     if (!here && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
-    shopBtn.style.display = here && !shopOpen ? 'block' : 'none';
+    shopBtn.style.display = here && !shopOpen && !placing ? 'block' : 'none';
+    if (buildPanel.style.display === 'block') { const m = '🌙 ' + fmtN(money) + ' Mondtaler'; if (document.getElementById('buildMoney').textContent !== m) renderBuild(); }
     if (shopOpen) { const m = '🌙 ' + money + ' Mondtaler'; if (document.getElementById('shopMoney').textContent !== m) renderShop(); }
     if (msgTimer > 0) { msgTimer -= dt; if (msgTimer <= 0) msgEl.style.opacity = 0; }
 
@@ -491,6 +634,8 @@
       ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(sx, sy, 12 / z, 0, 7); ctx.fill();
     }
 
+    drawBuildings(z);
+
     // Partikel
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.t += 1 / 15;
@@ -548,6 +693,8 @@
     const S = Math.max(48, Math.min(300, Math.round(R * 2 * Math.min(DPR, 1.5))));
     renderGlobe(S);
     ctx.drawImage(globe, cx - R, cy - R, R * 2, R * 2);
+    // Gebäude als kleine Punkte
+    for (const bd of buildings) { const T = BTYPES[bd.t], q = onGlobe(bd.gx * BG + T.w * BG / 2, bd.gy * BG + T.h * BG / 2, R, cx, cy); if (q) { ctx.fillStyle = '#c99a5b'; ctx.fillRect(q[0] - 3, q[1] - 3, 6, 6); } }
     // Station
     const st = onGlobe(station.x, station.y, R, cx, cy);
     if (st) {
