@@ -35,7 +35,8 @@
   .item button:disabled { background: #3a4060; color: #8890aa; }
   .item button.owned { background: #2f7a4a; color: #d9ffe6; }
   body.embedded #hud { padding-right: 64px; }
-  #msg { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 128px); left: 50%; transform: translateX(-50%); color: #ffd36b; font-weight: 800; font-size: 16px; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  #travelFx { position: fixed; inset: 0; z-index: 40; background: #03040a; color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 22px; font-weight: 800; opacity: 0; transition: opacity .5s; }
+  #msg { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 128px); left: 50%; transform: translateX(-50%); color: #ffd36b; font-weight: 800; font-size: 16px; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .3s; width: max-content; max-width: 86vw; text-align: center; }
   #money.up { color: #ffd36b; }
 </style>
 </head>
@@ -46,6 +47,7 @@
   <div class="pill" id="clean">0% sauber</div>
 </div>
 <div id="msg"></div>
+<div id="travelFx"></div>
 <div id="zoomBox">
   <button id="zIn" type="button" aria-label="Reinzoomen">＋</button>
   <button id="zOut" type="button" aria-label="Rauszoomen">－</button>
@@ -78,6 +80,8 @@
 <div id="shop">
   <h2><span>🛒 Station-Shop</span><button id="closeShop">✕</button></h2>
   <div id="shopMoney" style="color:#ffd36b;font-weight:700"></div>
+  <h3>🚀 Raumhafen</h3>
+  <div id="portList"></div>
   <h3>Werkzeuge</h3>
   <div id="toolList"></div>
   <h3>Fahrzeuge</h3>
@@ -138,48 +142,71 @@
   addEventListener('resize', resize); resize();
 
   // ---------- Welt: 10x so groß, Kugel (rundherum am Äquator umfahrbar, oben/unten die Pole) ----------
-  const WX = 16000, WY = 8000, CELL = 16, NX = WX / CELL, NY = WY / CELL;
+  // Größe hängt vom Planeten ab (Mond: einmal rundherum 16.000, Mars doppelt so groß)
+  const CELL = 16;
+  let WX = 16000, WY = 8000, NX = WX / CELL, NY = WY / CELL;
   const wd = v => (((v + WX / 2) % WX) + WX) % WX - WX / 2; // kürzester Abstand rundherum
   const wrap = v => ((v % WX) + WX) % WX;
-  const dust = new Uint8Array(NX * NY).fill(1);
+  let dust = new Uint8Array(NX * NY).fill(1);
   let dustLeft = NX * NY;
+
+  // ---------- Planeten: Mond → Mars → Erde. Jeder Planet hat eigenen Boden und eigene Gebäude ----------
+  const PLANETS = {
+    moon: { size: 1, name: 'Mond', icon: '🌙', on: 'auf dem Mond', around: 'den ganzen Mond', base: 'MONDBASIS', mul: 1, seed: 7, need: null,
+      ground: '#b4b4b6', grain: g => `rgba(${g},${g},${g + 2},.4)`,
+      rim: '240,240,242', bowl: ['18,18,22', '70,70,76', '165,165,170', '245,245,247'], rock: ['#e6e6e8', '#4a4a50'],
+      dust: (g, gx, gy) => [g + 2, g + 1, g], star: true, clean: [214, 214, 228], limb: '230,230,235', glow: '160,190,255' },
+    mars: { size: 2, name: 'Mars', icon: '🔴', on: 'auf dem Mars', around: 'den ganzen Mars', base: 'MARSBASIS', mul: 2, seed: 13, need: 'moon',
+      ground: '#c27a52', grain: g => `rgba(${g},${g * .62 | 0},${g * .45 | 0},.4)`,
+      rim: '245,190,150', bowl: ['40,14,8', '110,45,25', '200,120,80', '250,200,160'], rock: ['#e3a37a', '#5a2414'],
+      // rostroter Staub, an den Polen weißes Eis
+      dust: (g, gx, gy) => (gy < NY * .07 || gy > NY * .93) ? [g + 120, g + 125, g + 135] : [Math.min(255, g * 1.35 + 20), g * .62 | 0, g * .42 | 0], star: false,
+      clean: [214, 140, 100], limb: '255,170,120', glow: '255,150,100' },
+    earth: { size: 3.75, name: 'Erde', icon: '🌍', on: 'auf der Erde', around: 'die ganze Erde', base: 'ERDBASIS', mul: 4, seed: 21, need: 'mars', soon: true },
+  };
+  let planet = 'moon', P = PLANETS.moon;
+  let planetDone = {}, otherPlanets = {};
 
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  // Saubere Mondoberfläche als nahtlose Kachel (1600 x 1600), wird wiederholt
+  // Saubere Oberfläche als nahtlose Kachel (1600 x 1600), wird wiederholt
   const TILE = 1600;
   const base = document.createElement('canvas');
   base.width = base.height = TILE;
   const b = base.getContext('2d');
-  b.fillStyle = '#b4b4b6'; b.fillRect(0, 0, TILE, TILE);
-  // feine Körnung des Bodens
-  for (let i = 0; i < 6000; i++) { const g = 150 + rnd() * 90 | 0; b.fillStyle = `rgba(${g},${g},${g + 2},.4)`; b.fillRect(rnd() * TILE, rnd() * TILE, 1 + rnd() * 3, 1 + rnd() * 3); }
   const onTile = (x0, y0, r, fn) => { for (const ox of [-TILE, 0, TILE]) for (const oy of [-TILE, 0, TILE]) { const x = x0 + ox, y = y0 + oy; if (x + r < 0 || x - r > TILE || y + r < 0 || y - r > TILE) continue; fn(x, y); } };
-  // Krater: Mulde mit Schatten oben links und hellem Rand unten rechts (Sonne von oben links)
-  for (let i = 0; i < 70; i++) {
-    const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 8 + Math.pow(rnd(), 2) * 85;
-    onTile(x0, y0, r * 1.3, (x, y) => {
-      const rim = b.createRadialGradient(x, y, r * .8, x, y, r * 1.25);
-      rim.addColorStop(0, 'rgba(240,240,242,.7)'); rim.addColorStop(1, 'rgba(240,240,242,0)');
-      b.fillStyle = rim; b.beginPath(); b.arc(x, y, r * 1.25, 0, 7); b.fill();
-      const bowl = b.createLinearGradient(x - r, y - r, x + r, y + r);
-      bowl.addColorStop(0, 'rgba(18,18,22,.9)'); bowl.addColorStop(.45, 'rgba(70,70,76,.7)'); bowl.addColorStop(.6, 'rgba(165,165,170,.5)'); bowl.addColorStop(1, 'rgba(245,245,247,.75)');
-      b.fillStyle = bowl; b.beginPath(); b.arc(x, y, r, 0, 7); b.fill();
-      b.strokeStyle = 'rgba(80,85,100,.35)'; b.lineWidth = Math.max(1, r * .06); b.beginPath(); b.arc(x, y, r, Math.PI * .85, Math.PI * 1.75); b.stroke();
-      b.strokeStyle = 'rgba(255,255,255,.5)'; b.beginPath(); b.arc(x, y, r, Math.PI * -.15, Math.PI * .75); b.stroke();
-    });
+  function buildBase() {
+    seed = P.seed;
+    b.fillStyle = P.ground; b.fillRect(0, 0, TILE, TILE);
+    // feine Körnung des Bodens
+    for (let i = 0; i < 6000; i++) { const g = 150 + rnd() * 90 | 0; b.fillStyle = P.grain(g); b.fillRect(rnd() * TILE, rnd() * TILE, 1 + rnd() * 3, 1 + rnd() * 3); }
+    // Krater: Mulde mit Schatten oben links und hellem Rand unten rechts
+    for (let i = 0; i < 70; i++) {
+      const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 8 + Math.pow(rnd(), 2) * 85;
+      onTile(x0, y0, r * 1.3, (x, y) => {
+        const rim = b.createRadialGradient(x, y, r * .8, x, y, r * 1.25);
+        rim.addColorStop(0, `rgba(${P.rim},.7)`); rim.addColorStop(1, `rgba(${P.rim},0)`);
+        b.fillStyle = rim; b.beginPath(); b.arc(x, y, r * 1.25, 0, 7); b.fill();
+        const bowl = b.createLinearGradient(x - r, y - r, x + r, y + r);
+        bowl.addColorStop(0, `rgba(${P.bowl[0]},.9)`); bowl.addColorStop(.45, `rgba(${P.bowl[1]},.7)`); bowl.addColorStop(.6, `rgba(${P.bowl[2]},.5)`); bowl.addColorStop(1, `rgba(${P.bowl[3]},.75)`);
+        b.fillStyle = bowl; b.beginPath(); b.arc(x, y, r, 0, 7); b.fill();
+        b.strokeStyle = 'rgba(40,30,30,.35)'; b.lineWidth = Math.max(1, r * .06); b.beginPath(); b.arc(x, y, r, Math.PI * .85, Math.PI * 1.75); b.stroke();
+        b.strokeStyle = 'rgba(255,255,255,.5)'; b.beginPath(); b.arc(x, y, r, Math.PI * -.15, Math.PI * .75); b.stroke();
+      });
+    }
+    // Felsbrocken mit Schatten
+    for (let i = 0; i < 170; i++) {
+      const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 3 + Math.pow(rnd(), 3) * 16, n = 6 + (rnd() * 3 | 0);
+      const pts = []; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, rr = r * (.7 + rnd() * .45); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+      onTile(x0, y0, r * 2, (x, y) => {
+        b.fillStyle = 'rgba(8,4,4,.75)'; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px + r * .7, y + py + r * .8) : b.moveTo(x + px + r * .7, y + py + r * .8)); b.fill();
+        const rg = b.createLinearGradient(x - r, y - r, x + r, y + r); rg.addColorStop(0, P.rock[0]); rg.addColorStop(1, P.rock[1]);
+        b.fillStyle = rg; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px, y + py) : b.moveTo(x + px, y + py)); b.closePath(); b.fill();
+      });
+    }
   }
-  // Felsbrocken mit Schatten
-  for (let i = 0; i < 170; i++) {
-    const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 3 + Math.pow(rnd(), 3) * 16, n = 6 + (rnd() * 3 | 0);
-    const pts = []; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, rr = r * (.7 + rnd() * .45); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
-    onTile(x0, y0, r * 2, (x, y) => {
-      b.fillStyle = 'rgba(8,8,12,.75)'; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px + r * .7, y + py + r * .8) : b.moveTo(x + px + r * .7, y + py + r * .8)); b.fill();
-      const rg = b.createLinearGradient(x - r, y - r, x + r, y + r); rg.addColorStop(0, '#e6e6e8'); rg.addColorStop(1, '#4a4a50');
-      b.fillStyle = rg; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px, y + py) : b.moveTo(x + px, y + py)); b.closePath(); b.fill();
-    });
-  }
+  buildBase();
 
   // Gebiete auf dem Mond (wiederholt sich rundherum)
   function vnoise(x, y, S, sd) {
@@ -191,16 +218,29 @@
   // -1 = Mare (dunkel), +1 = Hochland (hell); star = Sternenstaub-Feld
   const regionAt = (gx, gy) => vnoise(gx, gy, 125, 1) * .65 + vnoise(gx, gy, 40, 2) * .35;
   const starAt = (gx, gy) => vnoise(gx, gy, 25, 3) > .8 && vnoise(gx, gy, 100, 4) > .55;
-  const starMap = new Uint8Array(NX * NY); // wird beim Aufbau der Staubschicht gefüllt
-  const dustShade = new Uint8Array(NX * NY);
+  let starMap = new Uint8Array(NX * NY); // wird beim Aufbau der Staubschicht gefüllt
+  let dustShade = new Uint8Array(NX * NY);
 
   // Station am Äquator
   const station = { x: WX / 2, y: WY / 2, r: 70 };
   const BASE_R = 110; // so groß ist die Mondbasis (Verkaufen klappt im inneren Kreis)
-  for (let gy = 0; gy < NY; gy++) for (let gx = 0; gx < NX; gx++) {
-    if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < BASE_R + 12) { dust[gy * NX + gx] = 0; dustLeft--; }
+  function clearBaseArea() {
+    for (let gy = Math.floor((station.y - BASE_R - 16) / CELL); gy <= Math.ceil((station.y + BASE_R + 16) / CELL); gy++)
+      for (let gx = Math.floor((station.x - BASE_R - 16) / CELL); gx <= Math.ceil((station.x + BASE_R + 16) / CELL); gx++)
+        if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < BASE_R + 12) dust[gy * NX + gx] = 0;
   }
-  const totalDust = dustLeft;
+  const countDust = () => { let n = 0; for (let i = 0; i < dust.length; i++) n += dust[i]; return n; };
+  clearBaseArea(); dustLeft = countDust();
+  let totalDust = dustLeft;
+  // Planeten-Größe setzen: alles wird frisch und staubig angelegt
+  function setSize(sz) {
+    WX = 16000 * sz; WY = 8000 * sz; NX = WX / CELL; NY = WY / CELL; GNX = WX / BG; GNY = WY / BG;
+    dust = new Uint8Array(NX * NY).fill(1); starMap = new Uint8Array(NX * NY); dustShade = new Uint8Array(NX * NY);
+    station.x = WX / 2; station.y = WY / 2;
+    clearBaseArea(); totalDust = dustLeft = countDust();
+  }
+  const cleanPct = () => (1 - dustLeft / totalDust) * 100;
+  const DONE_PCT = 99; // ab so viel Prozent gilt ein Planet als fertig
 
   // ---------- Spieler & Ausrüstung ----------
   const player = { x: WX / 2, y: WY / 2 + 150, speed: 170, radius: 16, angle: -Math.PI / 2 };
@@ -255,7 +295,21 @@
     bt.onclick = () => { onBuy(); renderShop(); };
     r.appendChild(bt); return r;
   }
+  function renderPort() {
+    const pl = document.getElementById('portList'); pl.innerHTML = '';
+    const pctTxt = v => v.toFixed(1).replace('.', ',') + ' %';
+    for (const [id, Q] of Object.entries(PLANETS)) {
+      const here = id === planet, open = !Q.need || planetDone[Q.need];
+      let desc, label, ok = false;
+      if (here) { desc = 'Du bist hier · ' + pctTxt(cleanPct()) + ' sauber · Preise ×' + Q.mul; label = 'Hier'; }
+      else if (Q.soon && open) { desc = '🛠️ Kommt im nächsten Update'; label = 'Bald'; }
+      else if (!open) { desc = '🔒 Erst ' + PLANETS[Q.need].name + ' zu ' + DONE_PCT + ' % sauber saugen' + (Q.need === planet ? ' (jetzt ' + pctTxt(cleanPct()) + ')' : ''); label = '🔒'; }
+      else { const o = otherPlanets[id]; desc = 'Preise ×' + Q.mul + (o ? ' · ' + pctTxt(o.pct || 0) + ' sauber' : ' · noch unberührt'); label = '🚀 Fliegen'; ok = true; }
+      pl.appendChild(row(Q.icon, Q.name + (planetDone[id] ? ' ✅' : ''), desc, label, ok, here, () => flyTo(id)));
+    }
+  }
   function renderShop() {
+    renderPort();
     document.getElementById('shopMoney').textContent = '🌙 ' + money + ' Mondtaler';
     const tl = document.getElementById('toolList'); tl.innerHTML = '';
     TOOLS.forEach((t, i) => {
@@ -279,7 +333,7 @@
   }
 
   // ---------- Gebäude: Lager, Presse, Fließband ----------
-  const BG = 64, GNX = WX / BG, GNY = WY / BG;
+  const BG = 64; let GNX = WX / BG, GNY = WY / BG;
   const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1]; // Richtung: 0 rechts, 1 runter, 2 links, 3 hoch
   const PACK = 10; // ein Staubsack auf dem Band = 10 Mondstaub
   const BTYPES = {
@@ -362,6 +416,42 @@
     }
     const db = document.getElementById('delBtn'); db.disabled = !buildings.length; db.style.opacity = buildings.length ? 1 : .45;
   }
+  // ---------- Reisen zu einem anderen Planeten ----------
+  function travelTo(id) {
+    if (id === planet) return;
+    otherPlanets[planet] = { dust: packDust(), buildings: serBuildings(), px: player.x, py: player.y, flip, travelX, travelY, pct: cleanPct() };
+    planet = id; P = PLANETS[id];
+    const o = otherPlanets[id]; delete otherPlanets[id];
+    setSize(P.size);
+    if (o && o.dust && o.dust.length === Math.ceil(dust.length / 6)) unpackDust(o.dust);
+    clearBaseArea(); dustLeft = countDust();
+    restoreBuildings(o ? o.buildings : [], false);
+    player.x = o ? o.px : station.x; player.y = o ? o.py : station.y + 150; flip = o && o.flip ? 1 : 0;
+    travelX = o ? +o.travelX || 0 : 0; travelY = o ? +o.travelY || 0 : 0;
+    tracks.length = 0; lastTrack = null; particles.length = 0; fx.length = 0; pops.length = 0;
+    buildBase(); buildCraterMap(); buildDust();
+    placing = null; placeBar.style.display = 'none';
+    shopOpen = false; shopEl.style.display = 'none';
+    save();
+  }
+  function flyTo(id) {
+    const ov = document.getElementById('travelFx'), Q = PLANETS[id];
+    ov.innerHTML = '<div style="font-size:64px">🚀</div><div>Flug zum ' + (id === 'earth' ? 'Planeten Erde' : Q.name) + ' …</div>';
+    ov.style.display = 'flex'; requestAnimationFrame(() => ov.style.opacity = 1);
+    setTimeout(() => {
+      travelTo(id);
+      ov.style.opacity = 0; setTimeout(() => { ov.style.display = 'none'; }, 600);
+      say(Q.icon + ' Willkommen ' + Q.on + '! Die Basis zahlt hier ×' + Q.mul, 4);
+    }, 1300);
+  }
+  // Planet fertig gesaugt?
+  function checkDone() {
+    if (planetDone[planet] || cleanPct() < DONE_PCT) return;
+    planetDone[planet] = true; save();
+    const next = Object.entries(PLANETS).find(([, Q]) => Q.need === planet);
+    say('🎉 ' + P.name + ' ist fertig!' + (next ? ' ' + next[1].icon + ' ' + next[1].name + ' ist frei – Raumhafen an der Basis' : ''), 6);
+  }
+
   // ---------- Garage: Fahrzeuge kaufen und wechseln ----------
   const garagePanel = document.getElementById('garagePanel'), garageBtn = document.getElementById('garageBtn');
   let garageOpen = false;
@@ -548,7 +638,7 @@
       const tgt = bAt(tx, ty);
       if (tgt) { if (tgt !== b && accepts(tgt, b.it.k)) { insert(tgt, b.it.k); b.it = null; } }
       else if (Math.hypot(wd(gwrap(tx) * BG + BG / 2 - station.x), ty * BG + BG / 2 - station.y) < BASE_R + 45) {
-        const v = ITEMS[b.it.k].price; money += v; beltMoney += v; basePop += v; b.it = null;
+        const v = ITEMS[b.it.k].price * P.mul; money += v; beltMoney += v; basePop += v; b.it = null;
       }
     }
     basePopT -= dt;
@@ -710,10 +800,26 @@
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, owned, vehId, laps, travelX, travelY, flip,
-        buildings: buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st, dir: b.dir, it: b.it })), carry, chain: 2,
+        buildings: serBuildings(), carry, chain: 2, planet, planetDone, otherPlanets,
         px: player.x, py: player.y, dust: packDust(), t: Date.now()
       }));
     } catch (e) {}
+  }
+  const serBuildings = () => buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st, dir: b.dir, it: b.it }));
+  function restoreBuildings(arr, old) {
+    const kOf = k => old && k === 'stone' ? 'sand' : k;
+    const res = !Array.isArray(arr) ? [] : arr.map(b => {
+      const t = old && b.t === 'presse' ? 'muehle' : b.t;
+      if (!BTYPES[t]) return null;
+      const o = b.st || {};
+      const st = { dust: o.dust | 0, sand: (o.sand | 0) + (old ? o.stone | 0 : 0), brick: o.brick | 0, prog: +o.prog || 0 };
+      const k = b.it && kOf(b.it.k);
+      return { t, gx: b.gx | 0, gy: b.gy | 0, st, dir: (b.dir | 0) & 3, it: ITEMS[k] ? { k, p: +b.it.p || 0 } : null };
+    }).filter(Boolean);
+    buildings = res; rebuildOcc();
+    // Was auf einem Band liegt, das am Ende nicht angenommen wird (z. B. Sand vor einer Mühle), fällt herunter
+    for (const b of buildings) if (b.t === 'band' && b.it) { const w = chainWant(b); if (w && w !== b.it.k) b.it = null; }
+    return buildings;
   }
   let grewMsg = false;
   function load() {
@@ -727,30 +833,19 @@
     vehId = s.vehId !== undefined ? (VEH[s.vehId] && owned[s.vehId] ? s.vehId : null) : (s.hasRover ? 'rover' : null);
     recalc(); tank = Math.min(s.tank | 0, tankMax);
     laps = s.laps | 0;
+    planetDone = s.planetDone && typeof s.planetDone === 'object' ? s.planetDone : {};
+    otherPlanets = s.otherPlanets && typeof s.otherPlanets === 'object' ? s.otherPlanets : {};
+    if (PLANETS[s.planet] && !PLANETS[s.planet].soon) { planet = s.planet; P = PLANETS[planet]; if (planet !== 'moon') { buildBase(); setSize(P.size); } }
     if (s.world === WORLD_VER) {
       travelX = +s.travelX || 0; travelY = +s.travelY || 0; flip = s.flip ? 1 : 0;
       // Alte Spielstände (vor Mondsand/Mondziegel): Presse → Mühle, Mondstein → Mondsand
       const old = s.chain !== 2;
-      const kOf = k => old && k === 'stone' ? 'sand' : k;
-      if (Array.isArray(s.buildings)) buildings = s.buildings.map(b => {
-        const t = old && b.t === 'presse' ? 'muehle' : b.t;
-        if (!BTYPES[t]) return null;
-        const o = b.st || {};
-        const st = { dust: o.dust | 0, sand: (o.sand | 0) + (old ? o.stone | 0 : 0), brick: o.brick | 0, prog: +o.prog || 0 };
-        const k = b.it && kOf(b.it.k);
-        return { t, gx: b.gx | 0, gy: b.gy | 0, st, dir: (b.dir | 0) & 3, it: ITEMS[k] ? { k, p: +b.it.p || 0 } : null };
-      }).filter(Boolean);
-      rebuildOcc();
-      // Was auf einem Band liegt, das am Ende nicht angenommen wird (z. B. Sand vor einer Mühle), fällt herunter
-      for (const b of buildings) if (b.t === 'band' && b.it) { const w = chainWant(b); if (w && w !== b.it.k) b.it = null; }
+      buildings = restoreBuildings(s.buildings, old);
       carry = old ? { sand: s.stoneCarry | 0, brick: 0 } : { sand: (s.carry && s.carry.sand) | 0, brick: (s.carry && s.carry.brick) | 0 };
       if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
-      if (s.dust) {
+      if (s.dust && s.dust.length === Math.ceil(dust.length / 6)) {
         unpackDust(s.dust);
-        for (let gy = Math.floor((station.y - BASE_R - 16) / CELL); gy <= Math.ceil((station.y + BASE_R + 16) / CELL); gy++)
-          for (let gx = Math.floor((station.x - BASE_R - 16) / CELL); gx <= Math.ceil((station.x + BASE_R + 16) / CELL); gx++)
-            if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < BASE_R + 12) dust[gy * NX + gx] = 0;
-        dustLeft = 0; for (let i = 0; i < dust.length; i++) dustLeft += dust[i];
+        clearBaseArea(); dustLeft = countDust();
       }
     } else grewMsg = true; // alter, kleiner Mond: Geld & Ausrüstung bleiben, der Mond ist neu
     return true;
@@ -762,18 +857,22 @@
   const dl = document.createElement('canvas');
   dl.width = NX; dl.height = NY;
   const d = dl.getContext('2d');
-  {
+  function buildDust() {
+    if (dl.width !== NX || dl.height !== NY) { dl.width = NX; dl.height = NY; }
     const img = d.createImageData(NX, NY), px = img.data;
-    let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    let sd = 3 + P.seed; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const sOff = P.seed * 7; // jeder Planet hat andere Gebiete
     for (let i = 0; i < dust.length; i++) {
-      const gx = i % NX, gy = (i / NX) | 0, reg = regionAt(gx, gy);
+      const gx = i % NX, gy = (i / NX) | 0, reg = regionAt((gx + sOff) % NX, gy);
       const g = 52 + reg * 95 + r() * 12 | 0, o = i * 4; dustShade[i] = g;
-      if (starAt(gx, gy)) { starMap[i] = 1; px[o] = g + 14; px[o + 1] = g + 18; px[o + 2] = g + 40; }
-      else { px[o] = g + 2; px[o + 1] = g + 1; px[o + 2] = g; }
+      starMap[i] = 0;
+      if (P.star && starAt(gx, gy)) { starMap[i] = 1; px[o] = g + 14; px[o + 1] = g + 18; px[o + 2] = g + 40; }
+      else { const c = P.dust(g, gx, gy); px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; }
       px[o + 3] = dust[i] ? 255 : 0;
     }
     d.putImageData(img, 0, 0);
   }
+  buildDust();
 
   // Feine Staub-Körnung (Kachel 400 x 400, passt genau in den Mond)
   const SPK = 400;
@@ -816,13 +915,13 @@
   function sell(dt) {
     if ((tank <= 0 && carryN() <= 0) || !atStation()) return;
     if (carryN() > 0) {
-      const v = carry.sand * ITEMS.sand.price + carry.brick * ITEMS.brick.price;
+      const v = (carry.sand * ITEMS.sand.price + carry.brick * ITEMS.brick.price) * P.mul;
       money += v; popMoney(player.x, player.y - 30, v); say('💰 Verkauft: ' + (carry.sand ? '🟨 ' + carry.sand + ' ' : '') + (carry.brick ? '🧱 ' + carry.brick + ' ' : '') + '= +' + fmtN(v) + ' 🌙', 2.2);
       carry = { sand: 0, brick: 0 };
     }
     sellAcc += dt * Math.max(40, tankMax / 3); // großer Tank leert sich in ca. 3 Sekunden
     let sold = false;
-    while (sellAcc >= 1 && tank > 0) { sellAcc--; tank--; money++; sold = true; sellPop++; }
+    while (sellAcc >= 1 && tank > 0) { sellAcc--; tank--; money += P.mul; sold = true; sellPop += P.mul; }
     sellPopT -= dt;
     if (sellPop > 0 && (sellPopT <= 0 || tank === 0)) { popMoney(player.x, player.y - 30, sellPop); sellPop = 0; sellPopT = .45; }
     if (sold && tank === 0) say('Verkauft! 💰');
@@ -916,7 +1015,9 @@
 
   // ---------- Kugel-Ansicht (von weit weg) ----------
   // Kraterkarte für die Kugel: verkleinerte Bodenkachel
-  const craterMap = (() => { const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'); g.drawImage(base, 0, 0, 200, 200); const d = g.getImageData(0, 0, 200, 200).data, m = new Uint8Array(40000); for (let i = 0; i < 40000; i++) m[i] = d[i * 4]; return m; })();
+  const craterMap = new Uint8Array(40000);
+  function buildCraterMap() { const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'); g.drawImage(base, 0, 0, 200, 200); const dd = g.getImageData(0, 0, 200, 200).data; for (let i = 0; i < 40000; i++) craterMap[i] = (dd[i * 4] + dd[i * 4 + 1] + dd[i * 4 + 2]) / 3; }
+  buildCraterMap();
   const globe = document.createElement('canvas');
   const gctx = globe.getContext('2d');
   let gImg = null, gSize = 0;
@@ -941,8 +1042,9 @@
         const sunDot = Math.cos(lat) * Math.cos(lon - sunLon);
         const light = 0.06 + 0.94 * Math.max(0, Math.min(1, sunDot * 1.6 + .25)) * (0.55 + 0.45 * nz);
         const cm = craterMap[((gy * 16 * 200 / TILE | 0) % 200) * 200 + ((gx * 16 * 200 / TILE | 0) % 200)] / 214;
-        const c = (dirty ? (starMap[ci] ? 150 : dustShade[ci]) : 214) * (0.55 + 0.45 * cm);
-        px[o] = c * light + (dirty ? 6 : 0); px[o + 1] = c * light; px[o + 2] = c * light + (dirty ? -6 : 14) + (1 - light) * 18; px[o + 3] = 255;
+        const k = (0.55 + 0.45 * cm) * light;
+        const col = dirty ? (starMap[ci] ? [150, 156, 190] : P.dust(dustShade[ci], gx, gy)) : P.clean;
+        px[o] = col[0] * k; px[o + 1] = col[1] * k; px[o + 2] = col[2] * k + (1 - light) * 18; px[o + 3] = 255;
       }
     }
     gctx.putImageData(gImg, 0, 0);
@@ -1038,11 +1140,11 @@
     travelX += mx * player.speed * dt; travelY += my * player.speed * dt;
     if (Math.abs(travelX) >= WX || Math.abs(travelY) >= WX) {
       if (Math.abs(travelX) >= WX) travelX -= Math.sign(travelX) * WX; else travelY -= Math.sign(travelY) * WX;
-      laps++; say('🌕 Einmal um den ganzen Mond! (' + laps + '×)', 3);
+      laps++; say(P.icon + ' Einmal um ' + P.around + '! (' + laps + '×)', 3);
     }
 
     suck(); sell(dt);
-    updatePlacing(); interactBuildings(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
+    checkDone(); updatePlacing(); interactBuildings(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
     const here = atStation();
     if (!here && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
     shopBtn.style.display = here && !shopOpen && !placing ? 'block' : 'none';
@@ -1276,10 +1378,13 @@
     ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(h.cx, h.cy, h.R, 0, Math.PI * 2, true); ctx.clip('evenodd');
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(gal, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     const er = Math.max(16, Math.min(38, W * .085));
-    if (h.t < .6) drawEarth(W * .6, Math.max(er + 70, h.cy - h.R - er * 1.1 - 10), er);
+    if (h.t < .6) drawEarth(W * .6, Math.max(er + 70, h.cy - h.R - er * 1.1 - 10), planet === 'mars' ? er * .35 : er);
     ctx.restore();
     // heller Rand des Mondes (Sonnenlicht am Horizont)
-    ctx.strokeStyle = 'rgba(230,230,235,.55)'; ctx.lineWidth = 2;
+    if (planet === 'mars') { // dünne Atmosphäre am Horizont
+      ctx.strokeStyle = `rgba(${P.glow},.35)`; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(h.cx, h.cy, h.R + 7, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.strokeStyle = `rgba(${P.limb},.55)`; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(h.cx, h.cy, h.R, 0, Math.PI * 2); ctx.stroke();
   }
 
@@ -1483,7 +1588,7 @@
     // Schild
     if (z > 0.3) {
       ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      const label = '🌙 MONDBASIS · ANKAUF', tw = ctx.measureText(label).width + 16;
+      const label = P.icon + ' ' + P.base + ' · ANKAUF', tw = ctx.measureText(label).width + 16;
       const sy0 = flip ? y + R + 8 : y - R - 30;
       ctx.fillStyle = 'rgba(10,12,30,.85)'; ctx.beginPath(); ctx.roundRect(x - tw / 2, sy0, tw, 22, 11); ctx.fill();
       ctx.strokeStyle = 'rgba(90,200,255,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -1532,7 +1637,7 @@
       ctx.strokeStyle = sg; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sStar.x, sStar.y); ctx.lineTo(sStar.x - sStar.vx * .15, sStar.y - sStar.vy * .15); ctx.stroke();
     }
     // Die Erde in der Ferne
-    const er = Math.max(14, Math.min(60, R * .27));
+    const er = Math.max(14, Math.min(60, R * .27)) * (planet === 'mars' ? .4 : 1); // vom Mars aus ist die Erde weit weg
     drawEarth(W * .2, H * .78, er);
     // Satellit kreist um den Mond (hinter oder vor der Kugel)
     const sa = tGlobal * .5, sxp = cx + Math.cos(sa) * R * 1.45, syp = cy + Math.sin(sa) * R * .35 - Math.cos(sa) * R * .2, front = Math.sin(sa) > 0;
@@ -1540,7 +1645,7 @@
     if (!front) drawSatellite(sxp, syp, ss);
     // Leuchten der Atmosphäre
     const glow = ctx.createRadialGradient(cx, cy, R * .95, cx, cy, R * 1.25);
-    glow.addColorStop(0, 'rgba(160,190,255,.35)'); glow.addColorStop(1, 'rgba(160,190,255,0)');
+    glow.addColorStop(0, `rgba(${P.glow},.35)`); glow.addColorStop(1, `rgba(${P.glow},0)`);
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, 7); ctx.fill();
     const S = Math.max(48, Math.min(300, Math.round(R * 2 * Math.min(DPR, 1.5))));
     renderGlobe(S);
@@ -1576,7 +1681,7 @@
     location.reload();
   };
 
-  say(grewMsg ? '🌕 Der Mond ist 10x so groß geworden!' : loaded ? 'Willkommen zurück! 🌙' : 'Zieh mit dem Finger, um zu laufen 👆', 3.5);
+  say(grewMsg ? '🌕 Der Mond ist 10x so groß geworden!' : loaded ? 'Willkommen zurück! ' + P.icon : 'Zieh mit dem Finger, um zu laufen 👆', 3.5);
   requestAnimationFrame(loop);
 
 })();

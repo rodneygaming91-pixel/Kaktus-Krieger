@@ -7905,7 +7905,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&km){kmS().
 $('kmBtn').onclick=kmOpen;
 // 09.12.2026: Mondsauger – eigenständiges Minispiel, Spielstand liegt getrennt (mondsauger_save_v1)
 function msOpen(){if(!$('modal').hidden||editing||pending||km||hd||sv)return;let ov=$('msOv');if(!ov){ov=document.createElement('div');ov.id='msOv';document.body.appendChild(ov);}
-ov.innerHTML='<iframe src="mondsauger.html?v=16" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
+ov.innerHTML='<iframe src="mondsauger.html?v=17" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
 $('msClose').onclick=msClose;}
 function msClose(){const ov=$('msOv');if(ov){const f=ov.querySelector('iframe');try{f&&f.contentWindow&&f.contentWindow.dispatchEvent(new Event('pagehide'));}catch(e){}ov.hidden=true;ov.innerHTML='';}document.body.classList.remove('hdon');lastHud='';}
 $('msBtn').onclick=msOpen;
@@ -8682,6 +8682,10 @@ const PATCHES=[
    hero:['🐉 Angriffe werden gezählt','Bei sehr hoher Kampfkraft wurden Angriffe auf den Welt- und Allianz-Boss nicht gezählt. Das ist behoben.'],
    items:()=>[['Nicht verloren:','Die fehlgeschlagenen Angriffe wurden nicht verbraucht – du hast sie heute noch.'],
      ['Kein Verlassen mehr:','Während ein Boss-Kampf läuft, sind die anderen Knöpfe im Fenster gesperrt, bis der Kampf vorbei ist.']]},
+  {id:'pn273',date:'2026-12-09',title:'Mondsauger: Auf zum Mars!',hero:['🔴 Der Mars','Wenn der Mond zu 99 % sauber ist, wird der Mars frei. Flieg mit dem neuen Raumhafen an der Basis hin – dort zahlt die Basis doppelt so viel.'],
+   items:()=>['🚀 Neu im Shop an der Basis: der Raumhafen mit allen Planeten','🔴 Mars: doppelt so groß wie der Mond (wie in echt), roter Staub, rostige Krater, Eis an den Polen und eine dünne Atmosphäre','💰 Auf dem Mars ist alles doppelt so viel wert','🏗️ Jeder Planet hat eigenen Boden und eigene Gebäude – Geld, Werkzeuge und Fahrzeuge nimmst du mit','🌍 Die Erde ist schon zu sehen – sie kommt im nächsten Update'],
+  en:{title:'Moon Sweeper: off to Mars!',hero:['🔴 Mars','Once the moon is 99 % clean, Mars unlocks. Fly there with the new spaceport at the base – the base pays twice as much there.'],
+   items:()=>['🚀 New in the base shop: the spaceport with all planets','🔴 Mars: twice as big as the moon (just like in reality), red dust, rusty craters, ice at the poles and a thin atmosphere','💰 On Mars everything is worth twice as much','🏗️ Every planet has its own ground and buildings – money, tools and vehicles come with you','🌍 Earth is already listed – it arrives in the next update']}},
   {id:'pn272',date:'2026-12-09',title:'Mondsauger: Laster & Schwebe-Sauger',hero:['🚛🛸 Zwei neue Fahrzeuge','In der Garage gibt es jetzt den Saug-Laster mit Riesentank und den Schwebe-Sauger, der über den Mond gleitet.'],
    items:()=>['🚛 Saug-Laster (12.000): Saugbreite 240, Tank ×5, Tempo ×1,2','🛸 Schwebe-Sauger (40.000): Saugbreite 300, Tempo ×2,2, Tank ×3 – hinterlässt keine Spuren','🔓 Die Fahrzeuge werden nacheinander freigeschaltet: Buggy → Rover → Laster → Schwebe-Sauger'],
   en:{title:'Moon Sweeper: truck & hover sweeper',hero:['🚛🛸 Two new vehicles','The garage now has the vacuum truck with a giant tank and the hover sweeper that glides over the moon.'],
