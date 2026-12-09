@@ -238,18 +238,26 @@
   const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1]; // Richtung: 0 rechts, 1 runter, 2 links, 3 hoch
   const PACK = 10; // ein Staubsack auf dem Band = 10 Mondstaub
   const BTYPES = {
-    lager: { name: 'Lager', icon: '📦', cost: 150, w: 2, h: 2, cap: 1000, stoneMax: 100,
-      desc: '1.000 Staub + 100 Steine. Reinfahren lagert ein.' },
-    presse: { name: 'Presse', icon: '🏭', cost: 500, w: 2, h: 2, inCap: 200, outCap: 50, ratio: 10, time: 2,
-      desc: '10 Staub → 1 Mondstein, alle 2 Sek.' },
+    lager: { name: 'Lager', icon: '📦', cost: 150, w: 2, h: 2, cap: 1000, itemMax: 100,
+      desc: '1.000 Staub, je 100 Sand & Ziegel. Reinfahren lagert ein.' },
+    muehle: { name: 'Mühle', icon: '⚙️', cost: 400, w: 2, h: 2, input: 'dust', output: 'sand', inCap: 200, outCap: 50, ratio: 10, time: 2,
+      desc: '10 Mondstaub → 1 Mondsand, alle 2 Sek.' },
+    presse: { name: 'Presse', icon: '🏭', cost: 800, w: 2, h: 2, input: 'sand', output: 'brick', inCap: 20, outCap: 30, ratio: 2, time: 3,
+      desc: '2 Mondsand → 1 Mondziegel, alle 3 Sek.' },
     band: { name: 'Fließband', icon: '➡️', cost: 20, w: 1, h: 1, speed: 1.25,
       desc: 'Läuft in Fahrtrichtung, zieht aus Lager/Presse dahinter.' },
   };
   let buildings = [];
-  const STONE_PRICE = 15; // 10 Staub = 10 Taler, als Stein 15 Taler
-  let stoneCarry = 0;
-  const stoneCap = () => Math.max(10, Math.ceil(tankMax / 10));
-  const newSt = () => ({ dust: 0, stone: 0, prog: 0 });
+  // Herstellung: Mondstaub → Mondsand (Mühle) → Mondziegel (Presse)
+  const ITEMS = {
+    dust: { name: 'Mondstaub', icon: '🌫️', price: PACK },   // ein Staubsack (10 Staub) = 10 Taler
+    sand: { name: 'Mondsand', icon: '🟨', price: 15 },       // aus 10 Staub
+    brick: { name: 'Mondziegel', icon: '🧱', price: 45 },    // aus 2 Sand
+  };
+  let carry = { sand: 0, brick: 0 };
+  const carryCap = () => Math.max(10, Math.ceil(tankMax / 10));
+  const carryN = () => carry.sand + carry.brick;
+  const newSt = () => ({ dust: 0, sand: 0, brick: 0, prog: 0 });
   let placing = null;
   const gwrap = g => ((g % GNX) + GNX) % GNX;
   let occ = new Map();
@@ -368,57 +376,80 @@
     okBtn.disabled = !!placing.why;
     if (txt.textContent !== t) txt.textContent = t;
   }
-  // In ein Gebäude fahren: Staub abgeben, fertige/gelagerte Steine mitnehmen
+  // In ein Gebäude fahren: Staub abgeben, Getragenes abgeben, Fertiges mitnehmen
   let storeAcc = 0, storeMsgT = 0;
   const note = t => { if (storeMsgT <= 0) { say(t, 1.2); storeMsgT = 1.5; } };
   function interactBuildings(dt) {
     if (placing) return;
     for (const b of buildings) {
       if (b.t === 'band' || !inBuilding(b, player.x, player.y)) continue;
-      const T = BTYPES[b.t];
-      const cap = b.t === 'lager' ? T.cap : T.inCap;
-      if (tank > 0) {
-        const free = cap - b.st.dust;
-        if (free <= 0) note(b.t === 'lager' ? '📦 Lager ist voll!' : '🏭 Presse ist voll mit Staub');
+      const T = BTYPES[b.t], st = b.st;
+      // Staub aus dem Tank (Lager und Mühle)
+      if (tank > 0 && (b.t === 'lager' || T.input === 'dust')) {
+        const free = (b.t === 'lager' ? T.cap : T.inCap) - st.dust;
+        if (free <= 0) note(T.icon + ' ' + T.name + ' ist voll mit Staub');
         else {
           storeAcc += dt * Math.max(40, tankMax / 3);
           const n = Math.min(free, tank, storeAcc | 0);
-          if (n > 0) { storeAcc -= n; tank -= n; b.st.dust += n; note(b.t === 'lager' ? '📦 Einlagern …' : '🏭 Staub in die Presse …'); }
+          if (n > 0) { storeAcc -= n; tank -= n; st.dust += n; note(T.icon + ' Staub abgeben …'); }
         }
       }
-      if (b.st.stone > 0) {
-        const n = Math.min(b.st.stone, stoneCap() - stoneCarry);
-        if (n > 0) { b.st.stone -= n; stoneCarry += n; say('🪨 ' + n + ' Mondstein mitgenommen', 1.5); }
-        else note('🪨 Du kannst keine Steine mehr tragen');
+      // Getragenes abgeben: Lager nimmt Sand & Ziegel, die Presse nimmt Sand
+      for (const k of ['sand', 'brick']) {
+        if (!carry[k]) continue;
+        const free = b.t === 'lager' ? T.itemMax - st[k] : T.input === k ? T.inCap - st[k] : 0;
+        const n = Math.min(free, carry[k]);
+        if (n > 0) { carry[k] -= n; st[k] += n; say(ITEMS[k].icon + ' ' + n + ' ' + ITEMS[k].name + ' abgegeben', 1.5); }
+      }
+      // Fertiges aus Mühle oder Presse mitnehmen
+      if (T.output && st[T.output] > 0) {
+        const n = Math.min(st[T.output], carryCap() - carryN());
+        if (n > 0) { st[T.output] -= n; carry[T.output] += n; say(ITEMS[T.output].icon + ' ' + n + ' ' + ITEMS[T.output].name + ' mitgenommen', 1.5); }
+        else note('Du kannst nichts mehr tragen');
       }
       return;
     }
   }
-  // Maschinen arbeiten
+  // Maschinen arbeiten (Mühle: Staub → Sand, Presse: Sand → Ziegel)
   function runMachines(dt) {
     for (const b of buildings) {
-      if (b.t !== 'presse') continue;
-      const T = BTYPES.presse, st = b.st;
-      if (st.prog > 0) { st.prog += dt / T.time; if (st.prog >= 1) { st.stone++; st.prog = 0; } }
-      else if (st.dust >= T.ratio && st.stone < T.outCap) { st.dust -= T.ratio; st.prog = 1e-6; }
+      const T = BTYPES[b.t]; if (!T.input) continue;
+      const st = b.st;
+      if (st.prog > 0) { st.prog += dt / T.time; if (st.prog >= 1) { st[T.output]++; st.prog = 0; } }
+      else if (st[T.input] >= T.ratio && st[T.output] < T.outCap) { st[T.input] -= T.ratio; st.prog = 1e-6; }
     }
   }
   // Fließbänder
+  const amt = k => k === 'dust' ? PACK : 1; // ein Staubsack = 10 Staub, Sand und Ziegel einzeln
   function accepts(b, k) {
     const T = BTYPES[b.t], st = b.st;
-    if (b.t === 'lager') return k === 'dust' ? st.dust + PACK <= T.cap : st.stone < T.stoneMax;
-    if (b.t === 'presse') return k === 'dust' && st.dust + PACK <= T.inCap;
     if (b.t === 'band') return !b.it;
+    if (b.t === 'lager') return k === 'dust' ? st.dust + PACK <= T.cap : st[k] < T.itemMax;
+    if (T.input) return k === T.input && st[k] + amt(k) <= T.inCap;
     return false;
   }
   function insert(b, k) {
     if (b.t === 'band') { b.it = { k, p: 0 }; return; }
-    if (k === 'dust') b.st.dust += PACK; else b.st.stone++;
+    b.st[k] += amt(k);
   }
-  function pullFrom(b) {
-    const st = b.st;
-    if (b.t === 'lager') { if (st.dust >= PACK) { st.dust -= PACK; return 'dust'; } if (st.stone > 0) { st.stone--; return 'stone'; } }
-    if (b.t === 'presse' && st.stone > 0) { st.stone--; return 'stone'; }
+  // Was braucht das Ende dieser Bandstrecke? (Mühle nur Staub, Presse nur Sand, sonst alles)
+  function chainWant(b) {
+    let cur = b;
+    for (let n = 0; n < 400; n++) {
+      const nx = bAt(cur.gx + DX[cur.dir], cur.gy + DY[cur.dir]);
+      if (!nx) return null;
+      if (nx.t !== 'band') { const T = BTYPES[nx.t]; return T.input || null; }
+      cur = nx;
+    }
+    return null;
+  }
+  function pullFrom(b, want) {
+    const T = BTYPES[b.t], st = b.st;
+    if (b.t === 'lager') {
+      for (const k of ['brick', 'sand', 'dust']) if ((!want || want === k) && st[k] >= amt(k)) { st[k] -= amt(k); return k; }
+      return null;
+    }
+    if (T.output && st[T.output] > 0 && (!want || want === T.output)) { st[T.output]--; return T.output; }
     return null;
   }
   let beltMoney = 0, beltMsgT = 0;
@@ -427,7 +458,7 @@
       if (b.t !== 'band') continue;
       if (!b.it) {
         const src = bAt(b.gx - DX[b.dir], b.gy - DY[b.dir]);
-        if (src && src.t !== 'band') { const k = pullFrom(src); if (k) b.it = { k, p: 0 }; }
+        if (src && src.t !== 'band') { const k = pullFrom(src, chainWant(b)); if (k) b.it = { k, p: 0 }; }
         continue;
       }
       b.it.p = Math.min(1, b.it.p + dt * BTYPES.band.speed);
@@ -436,7 +467,7 @@
       const tgt = bAt(tx, ty);
       if (tgt) { if (tgt !== b && accepts(tgt, b.it.k)) { insert(tgt, b.it.k); b.it = null; } }
       else if (Math.hypot(wd(gwrap(tx) * BG + BG / 2 - station.x), ty * BG + BG / 2 - station.y) < BASE_R + 45) {
-        const v = b.it.k === 'dust' ? PACK : STONE_PRICE; money += v; beltMoney += v; b.it = null;
+        const v = ITEMS[b.it.k].price; money += v; beltMoney += v; b.it = null;
       }
     }
     beltMsgT -= dt;
@@ -457,10 +488,15 @@
         ctx.fillStyle = '#8f877c'; ctx.strokeStyle = '#4a443c'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(ix, 0, 12, 0, 7); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#4a443c'; ctx.fillRect(ix - 3, -14, 6, 5);
+      } else if (b.it.k === 'sand') {
+        ctx.fillStyle = '#d9b866'; ctx.strokeStyle = '#8a6d2c'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(ix, 2, 13, 9, 0, Math.PI, 0); ctx.lineTo(ix + 13, 6); ctx.lineTo(ix - 13, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f0d48a'; ctx.fillRect(ix - 4, -4, 3, 3); ctx.fillRect(ix + 3, -1, 3, 3);
       } else {
-        ctx.fillStyle = '#4f5566'; ctx.strokeStyle = '#1e222c'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(ix - 11, -10, 22, 20, 5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(ix - 7, -6, 8, 4);
+        ctx.fillStyle = '#c4553a'; ctx.strokeStyle = '#5e2216'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(ix - 13, -8, 26, 16, 3); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,220,200,.5)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(ix - 13, 0); ctx.lineTo(ix + 13, 0); ctx.moveTo(ix - 3, -8); ctx.lineTo(ix - 3, 0); ctx.moveTo(ix + 5, 0); ctx.lineTo(ix + 5, 8); ctx.stroke();
       }
     }
     ctx.restore();
@@ -480,6 +516,23 @@
         const f = b.st.dust / T.cap;
         ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
         ctx.fillStyle = f >= 1 ? '#ff7a7a' : '#d9dfee'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * f, 8);
+      } else if (b.t === 'muehle') {
+        const st = b.st, work = st.prog > 0;
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 6, y + 8, w, h);
+        ctx.fillStyle = '#7a6f5c'; ctx.strokeStyle = '#2f281c'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        // Mahlstein dreht sich beim Arbeiten
+        const cx = x + w / 2, cy = y + h / 2 - 6, rot = work ? tGlobal * 4 : 0;
+        ctx.fillStyle = '#b8ad97'; ctx.strokeStyle = '#3a3226'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+        ctx.strokeStyle = '#6b604c'; ctx.lineWidth = 5;
+        for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(30, 0); ctx.stroke(); ctx.rotate(Math.PI / 3); }
+        ctx.restore();
+        ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.fill();
+        if (work) { ctx.fillStyle = 'rgba(217,184,102,.6)'; for (let k = 0; k < 4; k++) { const a = tGlobal * 3 + k * 1.6; ctx.fillRect(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40, 4, 4); } }
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
+        ctx.fillStyle = '#d9b866'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * st.prog, 8);
       } else if (b.t === 'presse') {
         const st = b.st, work = st.prog > 0;
         ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 6, y + 8, w, h);
@@ -496,8 +549,8 @@
       }
       if (z > 0.25) {
         ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
-        const label = b.t === 'lager' ? T.icon + ' ' + fmtN(b.st.dust) + '/' + fmtN(T.cap) + ' · 🪨 ' + b.st.stone
-          : T.icon + ' ' + fmtN(b.st.dust) + '/' + T.inCap + ' Staub · 🪨 ' + b.st.stone;
+        const label = b.t === 'lager' ? T.icon + ' ' + fmtN(b.st.dust) + '/' + fmtN(T.cap) + ' · 🟨 ' + b.st.sand + ' · 🧱 ' + b.st.brick
+          : T.icon + ' ' + b.st[T.input] + '/' + T.inCap + ' ' + (T.input === 'dust' ? 'Staub' : 'Sand') + ' · ' + ITEMS[T.output].icon + ' ' + b.st[T.output];
         const tw = ctx.measureText(label).width + 14;
         ctx.fillStyle = 'rgba(10,12,30,.8)'; ctx.beginPath(); ctx.roundRect(x + w / 2 - tw / 2, y - 26, tw, 22, 11); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.fillText(label, x + w / 2, y - 10);
@@ -549,7 +602,7 @@
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, hasRover, laps, travelX,
-        buildings: buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st, dir: b.dir, it: b.it })), stoneCarry,
+        buildings: buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st, dir: b.dir, it: b.it })), carry, chain: 2,
         px: player.x, py: player.y, dust: packDust(), t: Date.now()
       }));
     } catch (e) {}
@@ -565,10 +618,21 @@
     laps = s.laps | 0;
     if (s.world === WORLD_VER) {
       travelX = +s.travelX || 0;
-      if (Array.isArray(s.buildings)) buildings = s.buildings.filter(b => BTYPES[b.t]).map(b => ({ t: b.t, gx: b.gx | 0, gy: b.gy | 0, st: { dust: (b.st && b.st.dust) | 0, stone: (b.st && b.st.stone) | 0, prog: +(b.st && b.st.prog) || 0 },
-        dir: (b.dir | 0) & 3, it: b.it && (b.it.k === 'dust' || b.it.k === 'stone') ? { k: b.it.k, p: +b.it.p || 0 } : null }));
+      // Alte Spielstände (vor Mondsand/Mondziegel): Presse → Mühle, Mondstein → Mondsand
+      const old = s.chain !== 2;
+      const kOf = k => old && k === 'stone' ? 'sand' : k;
+      if (Array.isArray(s.buildings)) buildings = s.buildings.map(b => {
+        const t = old && b.t === 'presse' ? 'muehle' : b.t;
+        if (!BTYPES[t]) return null;
+        const o = b.st || {};
+        const st = { dust: o.dust | 0, sand: (o.sand | 0) + (old ? o.stone | 0 : 0), brick: o.brick | 0, prog: +o.prog || 0 };
+        const k = b.it && kOf(b.it.k);
+        return { t, gx: b.gx | 0, gy: b.gy | 0, st, dir: (b.dir | 0) & 3, it: ITEMS[k] ? { k, p: +b.it.p || 0 } : null };
+      }).filter(Boolean);
       rebuildOcc();
-      stoneCarry = s.stoneCarry | 0;
+      // Was auf einem Band liegt, das am Ende nicht angenommen wird (z. B. Sand vor einer Mühle), fällt herunter
+      for (const b of buildings) if (b.t === 'band' && b.it) { const w = chainWant(b); if (w && w !== b.it.k) b.it = null; }
+      carry = old ? { sand: s.stoneCarry | 0, brick: 0 } : { sand: (s.carry && s.carry.sand) | 0, brick: (s.carry && s.carry.brick) | 0 };
       if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
       if (s.dust) {
         unpackDust(s.dust);
@@ -634,8 +698,12 @@
   let sellAcc = 0;
   const atStation = () => Math.hypot(wd(player.x - station.x), player.y - station.y) <= station.r;
   function sell(dt) {
-    if ((tank <= 0 && stoneCarry <= 0) || !atStation()) return;
-    if (stoneCarry > 0) { money += stoneCarry * STONE_PRICE; say('🪨 ' + stoneCarry + ' Mondstein verkauft: +' + fmtN(stoneCarry * STONE_PRICE) + ' 🌙', 2); stoneCarry = 0; }
+    if ((tank <= 0 && carryN() <= 0) || !atStation()) return;
+    if (carryN() > 0) {
+      const v = carry.sand * ITEMS.sand.price + carry.brick * ITEMS.brick.price;
+      money += v; say('💰 Verkauft: ' + (carry.sand ? '🟨 ' + carry.sand + ' ' : '') + (carry.brick ? '🧱 ' + carry.brick + ' ' : '') + '= +' + fmtN(v) + ' 🌙', 2.2);
+      carry = { sand: 0, brick: 0 };
+    }
     sellAcc += dt * Math.max(40, tankMax / 3); // großer Tank leert sich in ca. 3 Sekunden
     let sold = false;
     while (sellAcc >= 1 && tank > 0) { sellAcc--; tank--; money++; sold = true; }
@@ -770,7 +838,7 @@
     // HUD
     document.getElementById('money').textContent = '🌙 ' + money + ' Mondtaler';
     document.getElementById('clean').textContent = ((1 - dustLeft / totalDust) * 100).toFixed(3) + '% sauber';
-    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (hasRover ? ROVER.icon + ' ' + ROVER.name : tool.name) + (stoneCarry ? ' · 🪨 ' + stoneCarry + '/' + stoneCap() : '');
+    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (hasRover ? ROVER.icon + ' ' + ROVER.name : tool.name) + (carryN() ? ' · ' + (carry.sand ? '🟨' + carry.sand : '') + (carry.brick ? ' 🧱' + carry.brick : '') + '/' + carryCap() : '');
     document.getElementById('tankFill').style.width = (tank / tankMax * 100) + '%';
 
     requestAnimationFrame(loop);
@@ -807,7 +875,7 @@
     // Station (nächste Kopie rundherum)
     const sx = player.x + wd(station.x - player.x), sy = station.y;
     drawBase(sx, sy, z);
-    if (z < 0.35) { // von weiter weg: Station deutlich markieren
+    if (z < 0.15) { // von weiter weg: Station deutlich markieren
       ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(sx, sy, 12 / z, 0, 7); ctx.fill();
     }
 
