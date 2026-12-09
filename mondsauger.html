@@ -153,13 +153,14 @@
 
   // Station am Äquator
   const station = { x: WX / 2, y: WY / 2, r: 70 };
+  const BASE_R = 110; // so groß ist die Mondbasis (Verkaufen klappt im inneren Kreis)
   for (let gy = 0; gy < NY; gy++) for (let gx = 0; gx < NX; gx++) {
-    if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < station.r + 20) { dust[gy * NX + gx] = 0; dustLeft--; }
+    if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < BASE_R + 12) { dust[gy * NX + gx] = 0; dustLeft--; }
   }
   const totalDust = dustLeft;
 
   // ---------- Spieler & Ausrüstung ----------
-  const player = { x: WX / 2, y: WY / 2 + 110, speed: 170, radius: 16, angle: -Math.PI / 2 };
+  const player = { x: WX / 2, y: WY / 2 + 150, speed: 170, radius: 16, angle: -Math.PI / 2 };
   const TOOLS = [
     { name: 'Zahnbürste', icon: '🪥', radius: 14, cost: 0 },
     { name: 'Besen', icon: '🧹', radius: 26, cost: 80 },
@@ -260,7 +261,7 @@
     if (gy < 1 || gy + T.h > GNY - 1) return 'Zu nah am Pol';
     for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (bAt(gx + x, gy + y)) return 'Hier steht schon etwas';
     const cx = gx * BG + T.w * BG / 2, cy = gy * BG + T.h * BG / 2;
-    const near = t === 'band' ? station.r : station.r + Math.max(T.w, T.h) * BG / 2 + 10;
+    const near = t === 'band' ? BASE_R : BASE_R + Math.max(T.w, T.h) * BG / 2 + 10;
     if (Math.hypot(wd(cx - station.x), cy - station.y) < near) return 'Zu nah an der Station';
     for (let y = gy * BG / CELL; y < (gy + T.h) * BG / CELL; y++)
       for (let x = gx * BG / CELL; x < (gx + T.w) * BG / CELL; x++)
@@ -430,7 +431,7 @@
       const tx = b.gx + DX[b.dir], ty = b.gy + DY[b.dir];
       const tgt = bAt(tx, ty);
       if (tgt) { if (tgt !== b && accepts(tgt, b.it.k)) { insert(tgt, b.it.k); b.it = null; } }
-      else if (Math.hypot(wd(gwrap(tx) * BG + BG / 2 - station.x), ty * BG + BG / 2 - station.y) < station.r + 40) {
+      else if (Math.hypot(wd(gwrap(tx) * BG + BG / 2 - station.x), ty * BG + BG / 2 - station.y) < BASE_R + 45) {
         const v = b.it.k === 'dust' ? PACK : STONE_PRICE; money += v; beltMoney += v; b.it = null;
       }
     }
@@ -567,6 +568,9 @@
       if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
       if (s.dust) {
         unpackDust(s.dust);
+        for (let gy = Math.floor((station.y - BASE_R - 16) / CELL); gy <= Math.ceil((station.y + BASE_R + 16) / CELL); gy++)
+          for (let gx = Math.floor((station.x - BASE_R - 16) / CELL); gx <= Math.ceil((station.x + BASE_R + 16) / CELL); gx++)
+            if (Math.hypot(gx * CELL + 8 - station.x, gy * CELL + 8 - station.y) < BASE_R + 12) dust[gy * NX + gx] = 0;
         dustLeft = 0; for (let i = 0; i < dust.length; i++) dustLeft += dust[i];
       }
     } else grewMsg = true; // alter, kleiner Mond: Geld & Ausrüstung bleiben, der Mond ist neu
@@ -798,13 +802,7 @@
 
     // Station (nächste Kopie rundherum)
     const sx = player.x + wd(station.x - player.x), sy = station.y;
-    ctx.fillStyle = 'rgba(90,200,255,.18)';
-    ctx.beginPath(); ctx.arc(sx, sy, station.r, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#5ac8ff'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#e8ecf5'; ctx.fillRect(sx - 28, sy - 22, 56, 40);
-    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(sx - 28, sy - 30, 56, 10);
-    ctx.fillStyle = '#1b2240'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText('ANKAUF', sx, sy + 4);
+    drawBase(sx, sy, z);
     if (z < 0.35) { // von weiter weg: Station deutlich markieren
       ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(sx, sy, 12 / z, 0, 7); ctx.fill();
     }
@@ -856,6 +854,105 @@
     const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.hypot(W, H) * .62);
     vg.addColorStop(0, 'rgba(5,6,13,0)'); vg.addColorStop(1, 'rgba(5,6,13,.6)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  }
+
+  // ---------- Mondbasis (in der Mitte, hier wird verkauft) ----------
+  function dome(x, y, r, body, glass) {
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.arc(x + 4, y + 6, r, 0, 7); ctx.fill();
+    const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(.6, body); g.addColorStop(1, '#6d7488');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    // Fensterband und Glanz
+    ctx.strokeStyle = glass; ctx.lineWidth = r * .16; ctx.beginPath(); ctx.arc(x, y, r * .62, Math.PI * .1, Math.PI * .9); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * .35, y - r * .4, r * .22, r * .12, -.6, 0, 7); ctx.fill();
+  }
+  function drawBase(x, y, z) {
+    const t = tGlobal, R = BASE_R;
+    ctx.save();
+    // Bodenplatte mit Plattenfugen und Warnring
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(x + 5, y + 7, R, 0, 7); ctx.fill();
+    ctx.fillStyle = '#7d8496'; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, R - 8, 0, 7); ctx.clip();
+    ctx.fillStyle = '#9aa1b2'; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+    ctx.strokeStyle = 'rgba(40,46,62,.35)'; ctx.lineWidth = 1.5;
+    for (let k = -R; k <= R; k += 28) { ctx.beginPath(); ctx.moveTo(x + k, y - R); ctx.lineTo(x + k, y + R); ctx.moveTo(x - R, y + k); ctx.lineTo(x + R, y + k); ctx.stroke(); }
+    ctx.restore();
+    ctx.lineWidth = 8; ctx.setLineDash([12, 12]);
+    ctx.strokeStyle = '#ffcc33'; ctx.beginPath(); ctx.arc(x, y, R - 4, 0, 7); ctx.stroke();
+    ctx.lineDashOffset = 12; ctx.strokeStyle = '#2a2f45'; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+
+    // Landeplatz unten links
+    const lx = x - 52, ly = y + 52;
+    ctx.fillStyle = '#4a5165'; ctx.beginPath(); ctx.arc(lx, ly, 30, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#ffcc33'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly, 24, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffcc33'; ctx.font = 'bold 26px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('H', lx, ly + 1);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, on = Math.sin(t * 4 + k) > 0;
+      ctx.fillStyle = on ? '#7dffb0' : '#2b5a3d'; ctx.beginPath(); ctx.arc(lx + Math.cos(a) * 30, ly + Math.sin(a) * 30, 3, 0, 7); ctx.fill(); }
+
+    // Solarfelder oben rechts
+    for (let k = 0; k < 3; k++) {
+      const px = x + 30 + k * 20, py = y - 92 + k * 8;
+      ctx.fillStyle = '#1d3f8a'; ctx.strokeStyle = '#c9d3ea'; ctx.lineWidth = 2;
+      ctx.fillRect(px, py, 16, 34); ctx.strokeRect(px, py, 16, 34);
+      ctx.strokeStyle = 'rgba(160,200,255,.6)'; ctx.lineWidth = 1;
+      for (let j = 1; j < 4; j++) { ctx.beginPath(); ctx.moveTo(px, py + j * 8.5); ctx.lineTo(px + 16, py + j * 8.5); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(px + 8, py); ctx.lineTo(px + 8, py + 34); ctx.stroke();
+    }
+
+    // Verbindungsröhren zwischen den Modulen
+    const mods = [[x, y], [x - 58, y - 40], [x + 62, y + 14], [x + 10, y + 70]];
+    ctx.strokeStyle = '#c9cfdc'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+    for (let k = 1; k < mods.length; k++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(mods[k][0], mods[k][1]); ctx.stroke(); }
+    ctx.strokeStyle = '#8f97aa'; ctx.lineWidth = 4;
+    for (let k = 1; k < mods.length; k++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(mods[k][0], mods[k][1]); ctx.stroke(); }
+    ctx.lineCap = 'butt';
+
+    // Gewächshaus (grüne Kuppel)
+    dome(x - 58, y - 40, 24, '#bfe8c6', 'rgba(60,170,90,.85)');
+    ctx.fillStyle = '#3f9c55'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x - 66 + k * 4, y - 44 + (k % 2) * 6, 3, 0, 7); ctx.fill(); }
+    // Frachtmodul (Ankauf-Lager)
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 44, y - 2, 44, 36);
+    ctx.fillStyle = '#e3e7f0'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(x + 40, y - 6, 44, 36, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff9f43'; ctx.fillRect(x + 40, y - 6, 44, 8);
+    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(x + 48, y + 8, 28, 4); ctx.fillRect(x + 48, y + 16, 28, 4);
+    // kleines Wohnmodul unten
+    dome(x + 10, y + 70, 18, '#dfe5f2', 'rgba(90,200,255,.85)');
+
+    // Antennenmast mit Radarschüssel und Blinklicht
+    const ax = x + 84, ay = y - 50;
+    ctx.strokeStyle = '#c9cfdc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay + 20); ctx.lineTo(ax, ay - 14); ctx.stroke();
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(t * 0.8);
+    ctx.fillStyle = '#e8ecf5'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 14, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#2a2f45'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(12, -8); ctx.stroke();
+    ctx.restore();
+    const blink = (t % 1.2) < 0.25;
+    ctx.fillStyle = blink ? '#ff3b3b' : '#6b1d1d'; ctx.beginPath(); ctx.arc(ax, ay - 16, 4, 0, 7); ctx.fill();
+    if (blink) { ctx.fillStyle = 'rgba(255,60,60,.3)'; ctx.beginPath(); ctx.arc(ax, ay - 16, 12, 0, 7); ctx.fill(); }
+
+    // Hauptkuppel in der Mitte
+    dome(x, y, 36, '#eef2fa', 'rgba(90,200,255,.9)');
+    // Leuchtpunkte rund um die Hauptkuppel
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + t * .5; ctx.fillStyle = `rgba(120,220,255,${.4 + .6 * (Math.sin(t * 3 + k) * .5 + .5)})`; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 42, y + Math.sin(a) * 42, 2.5, 0, 7); ctx.fill(); }
+
+    // Verkaufszone (pulsierender Ring)
+    const pulse = .5 + .5 * Math.sin(t * 2.5);
+    ctx.strokeStyle = `rgba(90,200,255,${.25 + .35 * pulse})`; ctx.lineWidth = 3; ctx.setLineDash([8, 8]); ctx.lineDashOffset = -t * 20;
+    ctx.beginPath(); ctx.arc(x, y, station.r, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+
+    // Schild
+    if (z > 0.3) {
+      ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      const label = '🌙 MONDBASIS · ANKAUF', tw = ctx.measureText(label).width + 16;
+      ctx.fillStyle = 'rgba(10,12,30,.85)'; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - R - 30, tw, 22, 11); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,200,255,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillText(label, x, y - R - 14);
+    }
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
   }
 
   function drawGlobeView() {

@@ -7905,7 +7905,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&km){kmS().
 $('kmBtn').onclick=kmOpen;
 // 09.12.2026: Mondsauger – eigenständiges Minispiel, Spielstand liegt getrennt (mondsauger_save_v1)
 function msOpen(){if(!$('modal').hidden||editing||pending||km||hd||sv)return;let ov=$('msOv');if(!ov){ov=document.createElement('div');ov.id='msOv';document.body.appendChild(ov);}
-ov.innerHTML='<iframe src="mondsauger.html?v=7" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
+ov.innerHTML='<iframe src="mondsauger.html?v=8" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
 $('msClose').onclick=msClose;}
 function msClose(){const ov=$('msOv');if(ov){const f=ov.querySelector('iframe');try{f&&f.contentWindow&&f.contentWindow.dispatchEvent(new Event('pagehide'));}catch(e){}ov.hidden=true;ov.innerHTML='';}document.body.classList.remove('hdon');lastHud='';}
 $('msBtn').onclick=msOpen;
@@ -8682,6 +8682,10 @@ const PATCHES=[
    hero:['🐉 Angriffe werden gezählt','Bei sehr hoher Kampfkraft wurden Angriffe auf den Welt- und Allianz-Boss nicht gezählt. Das ist behoben.'],
    items:()=>[['Nicht verloren:','Die fehlgeschlagenen Angriffe wurden nicht verbraucht – du hast sie heute noch.'],
      ['Kein Verlassen mehr:','Während ein Boss-Kampf läuft, sind die anderen Knöpfe im Fenster gesperrt, bis der Kampf vorbei ist.']]},
+  {id:'pn265',date:'2026-12-09',title:'Mondsauger: Die Mondbasis',hero:['🌙 Mondbasis','Die Ankaufstelle in der Mitte ist jetzt eine richtige kleine Mondbasis – mit Kuppeln, Gewächshaus, Landeplatz, Solarfeldern und Radar.'],
+   items:()=>['🛰️ Radarschüssel dreht sich, das Warnlicht am Mast blinkt','🛬 Landeplatz mit Positionslichtern','💰 Verkauft wird wie bisher im leuchtenden Kreis in der Mitte'],
+  en:{title:'Moon Sweeper: the moon base',hero:['🌙 Moon base','The selling point in the middle is now a real little moon base – with domes, a greenhouse, a landing pad, solar panels and a radar.'],
+   items:()=>['🛰️ The radar dish turns and the warning light on the mast blinks','🛬 Landing pad with position lights','💰 You still sell inside the glowing circle in the middle']}},
   {id:'pn264',date:'2026-12-09',title:'Mondsauger: Fließbänder',hero:['➡️ Fließbänder','Jetzt läuft deine Fabrik von allein: Bänder ziehen Staub aus dem Lager, bringen ihn zur Presse und die fertigen Steine weiter – bis zur Station, wo sie automatisch verkauft werden.'],
    items:()=>['➡️ Ein Band kostet 20 Mondtaler pro Feld und läuft in deine Fahrtrichtung','🔁 Mit „Beim Fahren automatisch verlegen“ legst du ganze Strecken einfach durchs Fahren – Kurven inklusive','📦 Bänder ziehen automatisch aus dem Lager oder der Presse, die direkt dahinter steht','💰 Führt ein Band zur Station, wird alles darauf automatisch verkauft','🗑️ Neu: Abreißen – du bekommst die Hälfte zurück','📦 Lager nehmen jetzt auch bis zu 100 Mondsteine auf'],
   en:{title:'Moon Sweeper: conveyor belts',hero:['➡️ Conveyor belts','Your factory now runs by itself: belts pull dust out of the storage, carry it to the press and move the finished stones on – all the way to the station, where they are sold automatically.'],
