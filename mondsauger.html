@@ -162,7 +162,12 @@
       // rostroter Staub, an den Polen weißes Eis
       dust: (g, gx, gy) => (gy < NY * .07 || gy > NY * .93) ? [g + 120, g + 125, g + 135] : [Math.min(255, g * 1.35 + 20), g * .62 | 0, g * .42 | 0], star: false,
       clean: [214, 140, 100], limb: '255,170,120', glow: '255,150,100' },
-    earth: { size: 3.75, name: 'Erde', icon: '🌍', on: 'auf der Erde', around: 'die ganze Erde', base: 'ERDBASIS', mul: 4, seed: 21, need: 'mars', soon: true },
+    // Erde: gut 3,7-mal so groß wie der Mond, mit Ozeanen, Wiesen, Wüsten, Schnee – und Dreck und Müll zum Aufräumen
+    earth: { size: 3.7, name: 'Erde', icon: '🌍', on: 'auf der Erde', around: 'die ganze Erde', base: 'ERDBASIS', mul: 4, seed: 21, need: 'mars', earth: true,
+      ground: '#5f9140', grain: g => `rgba(${g * .45 | 0},${g * .8 | 0},${g * .35 | 0},.45)`,
+      rim: '0,0,0', bowl: ['0,0,0', '0,0,0', '0,0,0', '0,0,0'], rock: ['#c9c9c4', '#55554f'],
+      dust: (g, gx, gy) => [g * .75 + 40 | 0, g * .55 + 22 | 0, g * .35 + 10 | 0], star: false,
+      clean: [96, 150, 70], limb: '170,210,255', glow: '110,170,255' },
   };
   let planet = 'moon', P = PLANETS.moon;
   let planetDone = {}, otherPlanets = {};
@@ -179,6 +184,27 @@
   function buildBase() {
     seed = P.seed;
     b.fillStyle = P.ground; b.fillRect(0, 0, TILE, TILE);
+    if (P.earth) {
+      for (let i = 0; i < 9000; i++) { const g = 120 + rnd() * 120 | 0; b.fillStyle = P.grain(g); b.fillRect(rnd() * TILE, rnd() * TILE, 1 + rnd() * 2, 2 + rnd() * 4); }
+      for (let i = 0; i < 120; i++) { // Büsche
+        const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 8 + rnd() * 18;
+        onTile(x0, y0, r * 2, (x, y) => {
+          b.fillStyle = 'rgba(10,30,5,.45)'; b.beginPath(); b.arc(x + r * .5, y + r * .6, r, 0, 7); b.fill();
+          for (let k = 0; k < 5; k++) { const a = k * 1.3, rr = r * (.5 + (k % 3) * .15); const g = b.createRadialGradient(x + Math.cos(a) * r * .4 - rr * .3, y + Math.sin(a) * r * .4 - rr * .3, 1, x + Math.cos(a) * r * .4, y + Math.sin(a) * r * .4, rr);
+            g.addColorStop(0, '#8fd060'); g.addColorStop(1, '#2f6a22'); b.fillStyle = g; b.beginPath(); b.arc(x + Math.cos(a) * r * .4, y + Math.sin(a) * r * .4, rr, 0, 7); b.fill(); }
+        });
+      }
+      for (let i = 0; i < 500; i++) { // Blumen
+        const x = rnd() * TILE, y = rnd() * TILE, c = ['#ffffff', '#ffe066', '#ff7aa8', '#b18cff'][rnd() * 4 | 0];
+        b.fillStyle = c; b.beginPath(); b.arc(x, y, 2 + rnd() * 1.5, 0, 7); b.fill();
+      }
+      for (let i = 0; i < 80; i++) { // kleine Steine
+        const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 3 + rnd() * 7;
+        onTile(x0, y0, r * 2, (x, y) => { b.fillStyle = 'rgba(0,0,0,.35)'; b.beginPath(); b.ellipse(x + r * .4, y + r * .5, r, r * .8, 0, 0, 7); b.fill();
+          const g = b.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, P.rock[0]); g.addColorStop(1, P.rock[1]); b.fillStyle = g; b.beginPath(); b.ellipse(x, y, r, r * .8, .3, 0, 7); b.fill(); });
+      }
+      return;
+    }
     // feine Körnung des Bodens
     for (let i = 0; i < 6000; i++) { const g = 150 + rnd() * 90 | 0; b.fillStyle = P.grain(g); b.fillRect(rnd() * TILE, rnd() * TILE, 1 + rnd() * 3, 1 + rnd() * 3); }
     // Krater: Mulde mit Schatten oben links und hellem Rand unten rechts
@@ -216,10 +242,74 @@
     return (h(gx, gy) * (1 - u) + h(gx + 1, gy) * u) * (1 - v) + (h(gx, gy + 1) * (1 - u) + h(gx + 1, gy + 1) * u) * v;
   }
   // -1 = Mare (dunkel), +1 = Hochland (hell); star = Sternenstaub-Feld
-  const regionAt = (gx, gy) => vnoise(gx, gy, 125, 1) * .65 + vnoise(gx, gy, 40, 2) * .35;
+  const regionAt = (gx, gy) => vnoise(gx, gy, 100, 1) * .65 + vnoise(gx, gy, 50, 2) * .35;
   const starAt = (gx, gy) => vnoise(gx, gy, 25, 3) > .8 && vnoise(gx, gy, 100, 4) > .55;
   let starMap = new Uint8Array(NX * NY); // wird beim Aufbau der Staubschicht gefüllt
   let dustShade = new Uint8Array(NX * NY);
+
+  // Gelände (nur Erde): grobe Karte, 1 Feld = 4 x 4 Staubfelder. 0 Wiese, 1 Wüste, 2 Schnee, 3 Wasser
+  let terr = null, landC = null, TNX = 0, TNY = 0;
+  const tc = document.createElement('canvas'); // Farbschicht für Wüste und Schnee (unter dem Dreck)
+  const tw = document.createElement('canvas'); // Wasser (über dem Dreck, damit die Küste weich ist)
+  function genTerrain() {
+    terr = null;
+    if (!P.earth) return;
+    TNX = NX / 4; TNY = Math.ceil(NY / 4); terr = new Uint8Array(TNX * TNY); landC = new Float32Array(TNX * TNY);
+    tc.width = tw.width = TNX; tc.height = tw.height = TNY;
+    const tx = tc.getContext('2d'), img = tx.createImageData(TNX, TNY), px = img.data;
+    const twx = tw.getContext('2d'), wimg = twx.createImageData(TNX, TNY), wp = wimg.data;
+    for (let y = 0; y < TNY; y++) for (let x = 0; x < TNX; x++) {
+      const gx = x * 4, gy = y * 4, lat = Math.abs(y / TNY - .5) * 2; // 0 Äquator, 1 Pol
+      let land = vnoise(gx, gy, 370, 5) * .55 + vnoise(gx, gy, 185, 6) * .3 + vnoise(gx, gy, 74, 7) * .15;
+      const dS = Math.hypot(wd(gx * CELL - station.x), gy * CELL - station.y);
+      if (dS < 2500) land += (1 - dS / 2500) * .5; // die Basis steht auf einem Kontinent
+      if (lat > .82) land = Math.max(land, .62); // Polkappen sind Eis-Land
+      landC[y * TNX + x] = land;
+      let t = 0;
+      if (lat > .82) t = 2;
+      else if (land < .5) t = 3;
+      else if (lat > .12 && lat < .45 && vnoise(gx, gy, 185, 8) > .58) t = 1;
+      terr[y * TNX + x] = t;
+      const o = (y * TNX + x) * 4;
+      // Wasser mit weichem Rand: die Küstenlinie liegt genau dort, wo das Land unter 0,5 fällt
+      const wa = Math.max(0, Math.min(1, (.5 - land) * 14 + .5));
+      if (wa > 0) { const deep = Math.max(0, Math.min(1, (.5 - land) * 6)); wp[o] = 30 - deep * 15; wp[o + 1] = 95 - deep * 45; wp[o + 2] = 175 - deep * 40; wp[o + 3] = wa * 255; }
+      if (t === 3) px[o + 3] = 0;
+      else if (t === 1) { px[o] = 226; px[o + 1] = 196; px[o + 2] = 130; px[o + 3] = 215; }
+      else if (t === 2) { px[o] = 238; px[o + 1] = 243; px[o + 2] = 250; px[o + 3] = 235; }
+      else px[o + 3] = 0;
+    }
+    tx.putImageData(img, 0, 0); twx.putImageData(wimg, 0, 0);
+  }
+  const terrAt = (x, y) => { if (!terr) return 0; const tx = ((Math.floor(wrap(x) / CELL / 4) % TNX) + TNX) % TNX, ty = Math.max(0, Math.min(TNY - 1, Math.floor(y / CELL / 4))); return terr[ty * TNX + tx]; };
+  // Land-Wert an jeder Stelle (weich zwischen den groben Feldern) – unter 0,5 ist Wasser
+  function landAt(x, y) {
+    const fx = wrap(x) / (CELL * 4) - .5, fy = Math.max(0, Math.min(TNY - 1.001, y / (CELL * 4) - .5));
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
+    const i0 = ((x0 % TNX) + TNX) % TNX, i1 = (i0 + 1) % TNX, j1 = Math.min(TNY - 1, y0 + 1);
+    return (landC[y0 * TNX + i0] * (1 - ax) + landC[y0 * TNX + i1] * ax) * (1 - ay) + (landC[j1 * TNX + i0] * (1 - ax) + landC[j1 * TNX + i1] * ax) * ay;
+  }
+  const isWater = (x, y) => !!landC && landAt(x, y) < .5;
+  // Müll (nur Erde): Flaschen, Dosen, Tüten und Reifen, verteilt in Blöcken von 48 x 48 Feldern
+  const TB = 32;
+  let trashX = null, trashY = null, trashT = null, trashGot = null, trashBlocks = null, TBX = 0, TBY = 0, trashLeft = 0;
+  function initTrash() {
+    trashX = trashGot = trashBlocks = null; trashLeft = 0;
+    if (!P.earth) return;
+    let sd = 77; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    TBX = Math.ceil(NX / TB); TBY = Math.ceil(NY / TB);
+    const xs = [], ys = [], ts = []; trashBlocks = new Array(TBX * TBY);
+    for (let by = 0; by < TBY; by++) for (let bx = 0; bx < TBX; bx++) {
+      const list = [], n = r() < .3 ? 0 : 1 + (r() * 3 | 0);
+      for (let k = 0; k < n; k++) {
+        const x = (bx * TB + r() * TB) * CELL, y = (by * TB + r() * TB) * CELL, t = r() * 4 | 0;
+        if (y >= WY - 20 || x >= WX || isWater(x, y) || Math.hypot(wd(x - station.x), y - station.y) < BASE_R + 40) continue;
+        list.push(xs.length); xs.push(x); ys.push(y); ts.push(t);
+      }
+      trashBlocks[by * TBX + bx] = list;
+    }
+    trashX = Float32Array.from(xs); trashY = Float32Array.from(ys); trashT = Uint8Array.from(ts); trashGot = new Uint8Array(xs.length); trashLeft = xs.length;
+  }
 
   // Station am Äquator
   const station = { x: WX / 2, y: WY / 2, r: 70 };
@@ -237,6 +327,9 @@
     WX = 16000 * sz; WY = 8000 * sz; NX = WX / CELL; NY = WY / CELL; GNX = WX / BG; GNY = WY / BG;
     dust = new Uint8Array(NX * NY).fill(1); starMap = new Uint8Array(NX * NY); dustShade = new Uint8Array(NX * NY);
     station.x = WX / 2; station.y = WY / 2;
+    genTerrain();
+    if (terr) for (let gy = 0; gy < NY; gy++) for (let gx = 0; gx < NX; gx++) if (landAt(gx * CELL + 8, gy * CELL + 8) < .5) dust[gy * NX + gx] = 0; // im Wasser liegt kein Dreck
+    initTrash();
     clearBaseArea(); totalDust = dustLeft = countDust();
   }
   const cleanPct = () => (1 - dustLeft / totalDust) * 100;
@@ -253,6 +346,7 @@
   let toolLvl = 0, tankLvl = 0, speedLvl = 0;
   let tool = TOOLS[0];
   let tank = 0, tankMax = 50, money = 0;
+  let waterMsgT = 0;
   let laps = 0, travelX = 0, travelY = 0, flip = 0; // flip: nach Fahrt über einen Pol ist die Ansicht gedreht
   const tankCap = l => Math.round(50 * Math.pow(1.6, l));
   const tankCost = l => Math.round(30 * Math.pow(2, l));
@@ -354,10 +448,11 @@
     dust: { name: 'Mondstaub', icon: '🌫️', price: PACK },   // ein Staubsack (10 Staub) = 10 Taler
     sand: { name: 'Mondsand', icon: '🟨', price: 15 },       // aus 10 Staub
     brick: { name: 'Mondziegel', icon: '🧱', price: 45 },    // aus 2 Sand
+    trash: { name: 'Müll', icon: '🗑️', price: 20 },          // nur auf der Erde
   };
-  let carry = { sand: 0, brick: 0 };
+  let carry = { sand: 0, brick: 0, trash: 0 };
   const carryCap = () => Math.max(10, Math.ceil(tankMax / 10));
-  const carryN = () => carry.sand + carry.brick;
+  const carryN = () => carry.sand + carry.brick + (carry.trash || 0);
   const newSt = () => ({ dust: 0, sand: 0, brick: 0, prog: 0 });
   let placing = null;
   const gwrap = g => ((g % GNX) + GNX) % GNX;
@@ -370,6 +465,7 @@
   function whyNot(t, gx, gy) {
     const T = BTYPES[t];
     if (T.needTool && toolLvl < T.needTool) return 'Erst ab ' + TOOLS[T.needTool].name;
+    if (terr) for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) if (isWater((gx + x) * BG + BG / 2, (gy + y) * BG + BG / 2)) return 'Im Wasser kann man nicht bauen';
     if (T.max && buildings.filter(b => b.t === t).length >= T.max) return 'Gibt es nur einmal';
     if (money < T.cost) return 'Zu wenig Mondtaler';
     if (gy < 1 || gy + T.h > GNY - 1) return 'Zu nah am Pol';
@@ -419,11 +515,12 @@
   // ---------- Reisen zu einem anderen Planeten ----------
   function travelTo(id) {
     if (id === planet) return;
-    otherPlanets[planet] = { dust: packDust(), buildings: serBuildings(), px: player.x, py: player.y, flip, travelX, travelY, pct: cleanPct() };
+    otherPlanets[planet] = { dust: packDust(), trash: trashGot ? packBits(trashGot) : null, buildings: serBuildings(), px: player.x, py: player.y, flip, travelX, travelY, pct: cleanPct() };
     planet = id; P = PLANETS[id];
     const o = otherPlanets[id]; delete otherPlanets[id];
     setSize(P.size);
-    if (o && o.dust && o.dust.length === Math.ceil(dust.length / 6)) unpackDust(o.dust);
+    if (o && o.dust) unpackDust(o.dust);
+    if (o && o.trash && trashGot && unpackBits(o.trash, trashGot)) { trashLeft = 0; for (let k = 0; k < trashGot.length; k++) trashLeft += 1 - trashGot[k]; }
     clearBaseArea(); dustLeft = countDust();
     restoreBuildings(o ? o.buildings : [], false);
     player.x = o ? o.px : station.x; player.y = o ? o.py : station.y + 150; flip = o && o.flip ? 1 : 0;
@@ -777,22 +874,28 @@
   // ---------- Speichern & Laden ----------
   const SAVE_KEY = 'mondsauger_save_v1';
   const WORLD_VER = 2; // 2 = großer Kugel-Mond (16000 x 8000)
-  function packDust() {
-    const out = [];
-    for (let i = 0; i < dust.length; i += 6) {
-      let v = 0;
-      for (let k = 0; k < 6; k++) v = v * 2 + (dust[i + k] || 0);
-      out.push(48 + v);
-    }
-    let s = '';
-    for (let i = 0; i < out.length; i += 8192) s += String.fromCharCode.apply(null, out.slice(i, i + 8192));
-    return s;
+  function packBits(a) {
+    const parts = []; let run = 1;
+    for (let i = 1; i < a.length; i++) { if (a[i] === a[i - 1]) run++; else { parts.push(run.toString(36)); run = 1; } }
+    parts.push(run.toString(36));
+    return 'R' + (a[0] ? 1 : 0) + ':' + parts.join('.');
   }
+  function unpackBits(str, a) { // liefert false, wenn es nicht passt (dann bleibt a unverändert)
+    if (!str || str[0] !== 'R') return false;
+    const tmp = new Uint8Array(a.length); let i = 0, v = +str[1];
+    for (const p of str.slice(3).split('.')) { const n = parseInt(p, 36); if (!(n > 0) || i + n > a.length) return false; if (v) tmp.fill(1, i, i + n); i += n; v ^= 1; }
+    if (i !== a.length) return false;
+    a.set(tmp); return true;
+  }
+  function packDust() { return packBits(dust); }
   function unpackDust(s) {
+    if (s && s[0] === 'R') return unpackBits(s, dust);
+    if (!s || s.length !== Math.ceil(dust.length / 6)) return false;
     for (let j = 0; j < s.length; j++) {
       let v = s.charCodeAt(j) - 48;
       for (let k = 5; k >= 0; k--) { const i = j * 6 + k; if (i < dust.length) dust[i] = v & 1; v >>= 1; }
     }
+    return true;
   }
   let saveBlocked = false;
   function save() {
@@ -801,7 +904,7 @@
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, owned, vehId, laps, travelX, travelY, flip,
         buildings: serBuildings(), carry, chain: 2, planet, planetDone, otherPlanets,
-        px: player.x, py: player.y, dust: packDust(), t: Date.now()
+        px: player.x, py: player.y, dust: packDust(), trash: trashGot ? packBits(trashGot) : null, t: Date.now()
       }));
     } catch (e) {}
   }
@@ -841,10 +944,10 @@
       // Alte Spielstände (vor Mondsand/Mondziegel): Presse → Mühle, Mondstein → Mondsand
       const old = s.chain !== 2;
       buildings = restoreBuildings(s.buildings, old);
-      carry = old ? { sand: s.stoneCarry | 0, brick: 0 } : { sand: (s.carry && s.carry.sand) | 0, brick: (s.carry && s.carry.brick) | 0 };
+      carry = old ? { sand: s.stoneCarry | 0, brick: 0, trash: 0 } : { sand: (s.carry && s.carry.sand) | 0, brick: (s.carry && s.carry.brick) | 0, trash: (s.carry && s.carry.trash) | 0 };
       if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
-      if (s.dust && s.dust.length === Math.ceil(dust.length / 6)) {
-        unpackDust(s.dust);
+      if (s.trash && trashGot && unpackBits(s.trash, trashGot)) { trashLeft = 0; for (let k = 0; k < trashGot.length; k++) trashLeft += 1 - trashGot[k]; }
+      if (s.dust && unpackDust(s.dust)) {
         clearBaseArea(); dustLeft = countDust();
       }
     } else grewMsg = true; // alter, kleiner Mond: Geld & Ausrüstung bleiben, der Mond ist neu
@@ -862,8 +965,10 @@
     const img = d.createImageData(NX, NY), px = img.data;
     let sd = 3 + P.seed; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const sOff = P.seed * 7; // jeder Planet hat andere Gebiete
+    const RCX = Math.ceil(NX / 4), RCY = Math.ceil(NY / 4), regC = new Float32Array(RCX * RCY);
+    for (let y = 0; y < RCY; y++) for (let x = 0; x < RCX; x++) regC[y * RCX + x] = regionAt((x * 4 + sOff) % NX, y * 4);
     for (let i = 0; i < dust.length; i++) {
-      const gx = i % NX, gy = (i / NX) | 0, reg = regionAt((gx + sOff) % NX, gy);
+      const gx = i % NX, gy = (i / NX) | 0, reg = regC[(gy >> 2) * RCX + (gx >> 2)];
       const g = 52 + reg * 95 + r() * 12 | 0, o = i * 4; dustShade[i] = g;
       starMap[i] = 0;
       if (P.star && starAt(gx, gy)) { starMap[i] = 1; px[o] = g + 14; px[o + 1] = g + 18; px[o + 2] = g + 40; }
@@ -908,6 +1013,43 @@
     if (tank >= tankMax && got) say('Tank voll! Ab zur Station 🚀', 2);
   }
 
+  // Müll aufsammeln, wenn er im Saugbereich liegt
+  function pickTrash() {
+    if (!trashX) return;
+    const r = curRadius() + 8;
+    const bx0 = Math.floor((player.x - r) / CELL / TB), bx1 = Math.floor((player.x + r) / CELL / TB);
+    const by0 = Math.max(0, Math.floor((player.y - r) / CELL / TB)), by1 = Math.min(TBY - 1, Math.floor((player.y + r) / CELL / TB));
+    for (let by = by0; by <= by1; by++) for (let ub = bx0; ub <= bx1; ub++) {
+      const list = trashBlocks[by * TBX + (((ub % TBX) + TBX) % TBX)];
+      for (const i of list) {
+        if (trashGot[i] || Math.hypot(wd(trashX[i] - player.x), trashY[i] - player.y) > r) continue;
+        if (carryN() >= carryCap()) { note('🗑️ Voll – erst Müll an der Basis abgeben'); return; }
+        trashGot[i] = 1; trashLeft--; carry.trash = (carry.trash || 0) + 1;
+        for (let k = 0; k < 5; k++) spawn(trashX[i], trashY[i], (Math.random() - .5) * 80, (Math.random() - .5) * 80, .6, '200,190,170', 6, 'puff');
+      }
+    }
+  }
+  function drawTrash(x0, x1, y0, y1) {
+    if (!trashX) return;
+    const bx0 = Math.floor(x0 / CELL / TB), bx1 = Math.floor(x1 / CELL / TB);
+    const by0 = Math.max(0, Math.floor(y0 / CELL / TB)), by1 = Math.min(TBY - 1, Math.floor(y1 / CELL / TB));
+    for (let by = by0; by <= by1; by++) for (let ub = bx0; ub <= bx1; ub++) {
+      for (const i of trashBlocks[by * TBX + (((ub % TBX) + TBX) % TBX)]) {
+        if (trashGot[i]) continue;
+        const x = player.x + wd(trashX[i] - player.x), y = trashY[i];
+        ctx.save(); ctx.translate(x, y); ctx.rotate(i * 2.39); ctx.scale(1.6, 1.6);
+        ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(3, 4, 11, 7, 0, 0, 7); ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#1e222c';
+        const t = trashT[i];
+        if (t === 0) { ctx.fillStyle = '#3f9c55'; ctx.beginPath(); ctx.roundRect(-4, -8, 8, 14, 3); ctx.fill(); ctx.stroke(); ctx.fillRect(-2, -12, 4, 5); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-2, -6, 2, 8); }
+        else if (t === 1) { ctx.fillStyle = '#d9473a'; ctx.beginPath(); ctx.roundRect(-5, -7, 10, 13, 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#c9cfdc'; ctx.fillRect(-5, -7, 10, 3); ctx.fillStyle = '#fff'; ctx.fillRect(-3, -1, 6, 2); }
+        else if (t === 2) { ctx.fillStyle = '#f2f2ee'; ctx.beginPath(); ctx.moveTo(-8, 6); ctx.quadraticCurveTo(-10, -6, -3, -6); ctx.lineTo(3, -6); ctx.quadraticCurveTo(10, -6, 8, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -7, 3, Math.PI, 0); ctx.stroke(); }
+        else { ctx.strokeStyle = '#15171c'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 7); ctx.stroke(); ctx.strokeStyle = '#3a3f4a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 7); ctx.stroke(); }
+        ctx.restore();
+      }
+    }
+  }
+
   // ---------- Verkaufen ----------
   let sellAcc = 0;
   const atStation = () => Math.hypot(wd(player.x - station.x), player.y - station.y) <= station.r;
@@ -915,9 +1057,9 @@
   function sell(dt) {
     if ((tank <= 0 && carryN() <= 0) || !atStation()) return;
     if (carryN() > 0) {
-      const v = (carry.sand * ITEMS.sand.price + carry.brick * ITEMS.brick.price) * P.mul;
-      money += v; popMoney(player.x, player.y - 30, v); say('💰 Verkauft: ' + (carry.sand ? '🟨 ' + carry.sand + ' ' : '') + (carry.brick ? '🧱 ' + carry.brick + ' ' : '') + '= +' + fmtN(v) + ' 🌙', 2.2);
-      carry = { sand: 0, brick: 0 };
+      const v = (carry.sand * ITEMS.sand.price + carry.brick * ITEMS.brick.price + (carry.trash || 0) * ITEMS.trash.price) * P.mul;
+      money += v; popMoney(player.x, player.y - 30, v); say('💰 Verkauft: ' + (carry.sand ? '🟨 ' + carry.sand + ' ' : '') + (carry.brick ? '🧱 ' + carry.brick + ' ' : '') + (carry.trash ? '🗑️ ' + carry.trash + ' ' : '') + '= +' + fmtN(v) + ' 🌙', 2.2);
+      carry = { sand: 0, brick: 0, trash: 0 };
     }
     sellAcc += dt * Math.max(40, tankMax / 3); // großer Tank leert sich in ca. 3 Sekunden
     let sold = false;
@@ -1043,7 +1185,13 @@
         const light = 0.06 + 0.94 * Math.max(0, Math.min(1, sunDot * 1.6 + .25)) * (0.55 + 0.45 * nz);
         const cm = craterMap[((gy * 16 * 200 / TILE | 0) % 200) * 200 + ((gx * 16 * 200 / TILE | 0) % 200)] / 214;
         const k = (0.55 + 0.45 * cm) * light;
-        const col = dirty ? (starMap[ci] ? [150, 156, 190] : P.dust(dustShade[ci], gx, gy)) : P.clean;
+        let col = dirty ? (starMap[ci] ? [150, 156, 190] : P.dust(dustShade[ci], gx, gy)) : P.clean;
+        if (terr) {
+          const tt = terr[Math.min(TNY - 1, gy >> 2) * TNX + (gx >> 2)];
+          if (tt === 3) col = [34, 90, 170]; else if (!dirty) col = tt === 1 ? [226, 196, 130] : tt === 2 ? [240, 244, 250] : P.clean;
+          const cl = vnoise((gx + tGlobal * 6) % NX, gy, 185, 9);
+          if (cl > .6) { const a = Math.min(.85, (cl - .6) * 4); col = [col[0] + (250 - col[0]) * a, col[1] + (250 - col[1]) * a, col[2] + (252 - col[2]) * a]; }
+        }
         px[o] = col[0] * k; px[o + 1] = col[1] * k; px[o + 2] = col[2] * k + (1 - light) * 18; px[o + 3] = 255;
       }
     }
@@ -1128,8 +1276,15 @@
     walk += ml * player.speed * dt;
     const sg = flip ? -1 : 1, wmx = mx * sg, wmy = my * sg; // Bildschirm-Richtung → Mond-Richtung
     if (ml > 0.05) { player.angle = Math.atan2(wmy, wmx); if (vehId !== 'hover') addTrack(); }
-    player.x = wrap(player.x + wmx * player.speed * dt);
-    player.y += wmy * player.speed * dt;
+    const ox = player.x, oy = player.y;
+    player.x = wrap(ox + wmx * player.speed * dt);
+    player.y = oy + wmy * player.speed * dt;
+    if (terr && vehId !== 'hover' && player.y > 0 && player.y < WY && isWater(player.x, player.y)) {
+      // am Ufer: an der Küste entlangrutschen
+      if (!isWater(player.x, oy)) player.y = oy; else if (!isWater(ox, player.y)) player.x = ox; else { player.x = ox; player.y = oy; }
+      if (waterMsgT <= 0) { say('🌊 Wasser! Nur der Schwebe-Sauger kann darüber fliegen', 2.5); waterMsgT = 5; }
+    }
+    waterMsgT -= dt;
     // Über den Nord- oder Südpol: auf der anderen Seite des Mondes weiter, Ansicht dreht sich mit
     if (player.y < 0 || player.y > WY) {
       player.y = player.y < 0 ? -player.y : 2 * WY - player.y;
@@ -1143,7 +1298,7 @@
       laps++; say(P.icon + ' Einmal um ' + P.around + '! (' + laps + '×)', 3);
     }
 
-    suck(); sell(dt);
+    suck(); pickTrash(); sell(dt);
     checkDone(); updatePlacing(); interactBuildings(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
     const here = atStation();
     if (!here && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
@@ -1186,7 +1341,7 @@
     document.getElementById('money').classList.toggle('up', shownMoney < money - 0.5);
     document.getElementById('money').textContent = '🌙 ' + fmtN(Math.round(shownMoney));
     document.getElementById('clean').textContent = (night > .5 ? '🌙 ' : '☀️ ') + ((1 - dustLeft / totalDust) * 100).toFixed(3).replace('.', ',') + ' % sauber';
-    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (veh() ? veh().icon + ' ' + veh().name : tool.name) + (carryN() ? ' · ' + (carry.sand ? '🟨' + carry.sand : '') + (carry.brick ? ' 🧱' + carry.brick : '') + '/' + carryCap() : '');
+    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (veh() ? veh().icon + ' ' + veh().name : tool.name) + (carryN() ? ' · ' + (carry.sand ? '🟨' + carry.sand : '') + (carry.brick ? ' 🧱' + carry.brick : '') + (carry.trash ? ' 🗑️' + carry.trash : '') + '/' + carryCap() : '');
     document.getElementById('tankFill').style.width = (tank / tankMax * 100) + '%';
 
     requestAnimationFrame(loop);
@@ -1378,10 +1533,12 @@
     ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(h.cx, h.cy, h.R, 0, Math.PI * 2, true); ctx.clip('evenodd');
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(gal, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     const er = Math.max(16, Math.min(38, W * .085));
-    if (h.t < .6) drawEarth(W * .6, Math.max(er + 70, h.cy - h.R - er * 1.1 - 10), planet === 'mars' ? er * .35 : er);
+    if (h.t < .6) { const ey = Math.max(er + 70, h.cy - h.R - er * 1.1 - 10);
+      if (P.earth) drawMoonSky(W * .6, ey, er * .7); else drawEarth(W * .6, ey, planet === 'mars' ? er * .35 : er); }
     ctx.restore();
     // heller Rand des Mondes (Sonnenlicht am Horizont)
-    if (planet === 'mars') { // dünne Atmosphäre am Horizont
+    if (planet === 'mars' || P.earth) { // Atmosphäre am Horizont (Erde: dicker und blau)
+      if (P.earth) { ctx.strokeStyle = `rgba(${P.glow},.25)`; ctx.lineWidth = 34; ctx.beginPath(); ctx.arc(h.cx, h.cy, h.R + 17, 0, Math.PI * 2); ctx.stroke(); }
       ctx.strokeStyle = `rgba(${P.glow},.35)`; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(h.cx, h.cy, h.R + 7, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.strokeStyle = `rgba(${P.limb},.55)`; ctx.lineWidth = 2;
@@ -1401,6 +1558,14 @@
     ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI); if (stroke) ctx.strokeText(str, 0, 0); ctx.fillText(str, 0, 0); ctx.restore();
   }
   // Boden und Staub zeichnen – für die eigene Seite und, nahe am Pol, für die andere Seite des Mondes dahinter
+  function drawTerr(cnv, ps) { // grobe Geländekarte zeichnen (1 Pixel = 64 Weltpixel)
+    ctx.imageSmoothingEnabled = true; const RS = CELL * 4;
+    for (let ox = Math.floor(ps.qx0 / WX) * WX; ox < ps.qx1; ox += WX) {
+      const a0 = Math.max(0, Math.floor((ps.qx0 - ox) / RS) - 1), a1 = Math.min(TNX, Math.ceil((ps.qx1 - ox) / RS) + 1);
+      const b0 = Math.max(0, Math.floor(ps.qy0 / RS) - 1), b1 = Math.min(TNY, Math.ceil(ps.qy1 / RS) + 1);
+      if (a1 > a0 && b1 > b0) ctx.drawImage(cnv, a0, b0, a1 - a0, b1 - b0, ox + a0 * RS, b0 * RS, (a1 - a0) * RS, (b1 - b0) * RS);
+    }
+  }
   function drawGround(z, x0, x1, yv0, yv1) {
     const passes = [{ ex: null, qx0: x0, qx1: x1, qy0: Math.max(0, yv0), qy1: Math.min(WY, yv1) }];
     const mx = 2 * player.x + WX / 2;
@@ -1417,6 +1582,7 @@
           const hgt = Math.min(TILE, WY - ty); if (hgt <= 0) continue;
           ctx.drawImage(base, 0, 0, TILE, hgt, tx, ty, TILE, hgt);
         }
+      if (terr) drawTerr(tc, ps); // Wüste und Schnee über die Wiese legen
       wT(dvx, ps.ex); dvx.imageSmoothingEnabled = true; // weiche, runde Saugkanten
       for (let ox = Math.floor(ps.qx0 / WX) * WX; ox < ps.qx1; ox += WX) {
         const cx0 = Math.max(0, Math.floor((ps.qx0 - ox) / CELL)), cx1 = Math.min(NX, Math.ceil((ps.qx1 - ox) / CELL));
@@ -1426,6 +1592,7 @@
     }
     if (z > 0.15) { wT(dvx); dvx.globalCompositeOperation = 'source-atop'; dvx.fillStyle = speckPat; dvx.fillRect(x0, yv0, x1 - x0, yv1 - yv0); }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dv, 0, 0);
+    if (terr) for (const ps of passes) if (ps.qy1 > ps.qy0) { wT(ctx, ps.ex); drawTerr(tw, ps); } // Wasser obendrauf: weiche Küste
     wT(ctx); ctx.imageSmoothingEnabled = true;
   }
 
@@ -1435,6 +1602,7 @@
     const x0 = player.x - W / 2 / z, x1 = player.x + W / 2 / z, yv0 = player.y - H / 2 / z, yv1 = player.y + H / 2 / z;
     const y0 = Math.max(0, yv0), y1 = Math.min(WY, yv1);
     drawGround(z, x0, x1, yv0, yv1);
+    if (z > 0.12) drawTrash(x0, x1, Math.max(0, yv0), Math.min(WY, yv1));
     // Sternenstaub funkelt
     if (z > 0.2) {
       const slot = Math.floor(tGlobal * 3);
@@ -1616,6 +1784,15 @@
     const at = ctx.createRadialGradient(ex, ey, er * .95, ex, ey, er * 1.2); at.addColorStop(0, 'rgba(120,180,255,.5)'); at.addColorStop(1, 'rgba(120,180,255,0)');
     ctx.fillStyle = at; ctx.beginPath(); ctx.arc(ex, ey, er * 1.2, 0, 7); ctx.fill();
   }
+  function drawMoonSky(mx, my, mr) {
+    const g = ctx.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr);
+    g.addColorStop(0, '#f2f2f4'); g.addColorStop(1, '#8a8a90');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(90,90,98,.45)';
+    for (const [a, b2, r] of [[-.3, -.2, .25], [.35, .1, .18], [-.1, .4, .14], [.2, -.45, .12]]) { ctx.beginPath(); ctx.arc(mx + a * mr, my + b2 * mr, r * mr, 0, 7); ctx.fill(); }
+    const sh = ctx.createLinearGradient(mx - mr, my, mx + mr, my); sh.addColorStop(.5, 'rgba(0,0,10,0)'); sh.addColorStop(1, 'rgba(0,0,10,.7)');
+    ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+  }
   function drawSatellite(x, y, s) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(tGlobal * .3); ctx.scale(s, s);
     ctx.fillStyle = '#1d3f8a'; ctx.strokeStyle = '#c9d3ea'; ctx.lineWidth = 1;
@@ -1638,7 +1815,7 @@
     }
     // Die Erde in der Ferne
     const er = Math.max(14, Math.min(60, R * .27)) * (planet === 'mars' ? .4 : 1); // vom Mars aus ist die Erde weit weg
-    drawEarth(W * .2, H * .78, er);
+    if (P.earth) drawMoonSky(W * .2, H * .78, er * .6); else drawEarth(W * .2, H * .78, er);
     // Satellit kreist um den Mond (hinter oder vor der Kugel)
     const sa = tGlobal * .5, sxp = cx + Math.cos(sa) * R * 1.45, syp = cy + Math.sin(sa) * R * .35 - Math.cos(sa) * R * .2, front = Math.sin(sa) > 0;
     const ss = Math.max(.5, Math.min(1.6, R / 120));

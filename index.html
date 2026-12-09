@@ -7904,7 +7904,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&km){kmS().
 $('kmBtn').onclick=kmOpen;
 // 09.12.2026: Mondsauger – eigenständiges Minispiel, Spielstand liegt getrennt (mondsauger_save_v1)
 function msOpen(){if(!$('modal').hidden||editing||pending||km||hd||sv)return;let ov=$('msOv');if(!ov){ov=document.createElement('div');ov.id='msOv';document.body.appendChild(ov);}
-ov.innerHTML='<iframe src="mondsauger.html?v=17" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
+ov.innerHTML='<iframe src="mondsauger.html?v=18" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
 $('msClose').onclick=msClose;}
 function msClose(){const ov=$('msOv');if(ov){const f=ov.querySelector('iframe');try{f&&f.contentWindow&&f.contentWindow.dispatchEvent(new Event('pagehide'));}catch(e){}ov.hidden=true;ov.innerHTML='';}document.body.classList.remove('hdon');lastHud='';}
 $('msBtn').onclick=msOpen;
@@ -8681,6 +8681,10 @@ const PATCHES=[
    hero:['🐉 Angriffe werden gezählt','Bei sehr hoher Kampfkraft wurden Angriffe auf den Welt- und Allianz-Boss nicht gezählt. Das ist behoben.'],
    items:()=>[['Nicht verloren:','Die fehlgeschlagenen Angriffe wurden nicht verbraucht – du hast sie heute noch.'],
      ['Kein Verlassen mehr:','Während ein Boss-Kampf läuft, sind die anderen Knöpfe im Fenster gesperrt, bis der Kampf vorbei ist.']]},
+  {id:'pn274',date:'2026-12-09',title:'Mondsauger: Die Erde',hero:['🌍 Die Erde','Ist der Mars fertig, geht es zur Erde: gut 3,7-mal so groß wie der Mond, mit Ozeanen, Wiesen, Wüsten und Schnee. Hier wird Dreck weggesaugt und Müll eingesammelt.'],
+   items:()=>['🌊 Ozeane und Kontinente – nur der 🛸 Schwebe-Sauger kann über Wasser fliegen','🗑️ Flaschen, Dosen, Tüten und Reifen liegen herum: einsammeln und an der Erdbasis verkaufen','💰 Auf der Erde zahlt die Basis ×4','🌙 Am Himmel siehst du jetzt den Mond, beim Rauszoomen ziehen Wolken über die Erde','💾 Spielstände sind jetzt viel kleiner und laden schneller'],
+  en:{title:'Moon Sweeper: Earth',hero:['🌍 Earth','Once Mars is done, you head to Earth: about 3.7 times the size of the moon, with oceans, meadows, deserts and snow. Here you vacuum up dirt and collect litter.'],
+   items:()=>['🌊 Oceans and continents – only the 🛸 hover sweeper can fly over water','🗑️ Bottles, cans, bags and tyres are lying around: collect them and sell them at the Earth base','💰 On Earth the base pays ×4','🌙 You now see the moon in the sky, and clouds drift over the Earth when you zoom out','💾 Save games are now much smaller and load faster']}},
   {id:'pn273',date:'2026-12-09',title:'Mondsauger: Auf zum Mars!',hero:['🔴 Der Mars','Wenn der Mond zu 99 % sauber ist, wird der Mars frei. Flieg mit dem neuen Raumhafen an der Basis hin – dort zahlt die Basis doppelt so viel.'],
    items:()=>['🚀 Neu im Shop an der Basis: der Raumhafen mit allen Planeten','🔴 Mars: doppelt so groß wie der Mond (wie in echt), roter Staub, rostige Krater, Eis an den Polen und eine dünne Atmosphäre','💰 Auf dem Mars ist alles doppelt so viel wert','🏗️ Jeder Planet hat eigenen Boden und eigene Gebäude – Geld, Werkzeuge und Fahrzeuge nimmst du mit','🌍 Die Erde ist schon zu sehen – sie kommt im nächsten Update'],
   en:{title:'Moon Sweeper: off to Mars!',hero:['🔴 Mars','Once the moon is 99 % clean, Mars unlocks. Fly there with the new spaceport at the base – the base pays twice as much there.'],
