@@ -223,7 +223,10 @@
   const VEH = {
     buggy: { name: 'Mond-Buggy', icon: '🛻', radius: 55, cost: 1500, speedMul: 1.3, tankMul: 1.5, desc: 'Klein und flink' },
     rover: { name: 'Mond-Rover', icon: '🛞', radius: 90, cost: 3000, speedMul: 1.5, tankMul: 2, desc: 'Breite Saugdüse, doppelter Tank' },
+    truck: { name: 'Saug-Laster', icon: '🚛', radius: 120, cost: 12000, speedMul: 1.2, tankMul: 5, desc: 'Riesiger Tank, etwas langsamer' },
+    hover: { name: 'Schwebe-Sauger', icon: '🛸', radius: 150, cost: 40000, speedMul: 2.2, tankMul: 3, desc: 'Schwebt, sehr schnell und sehr breit' },
   };
+  const nozzleDist = () => ({ buggy: 30, rover: 40, truck: 62, hover: 0 })[vehId] ?? 26;
   let owned = {}, vehId = null;
   const veh = () => vehId ? VEH[vehId] : null;
   let hasRover = false; // sitzt gerade in einem Fahrzeug
@@ -987,7 +990,7 @@
   function addTrack() {
     if (lastTrack && Math.hypot(wd(player.x - lastTrack.x), player.y - lastTrack.y) < (hasRover ? 14 : 18)) return;
     stepFlip = -stepFlip;
-    lastTrack = { x: player.x, y: player.y, a: player.angle, t: tGlobal, rover: hasRover, tw: vehId === 'buggy' ? 17 : 24, f: stepFlip };
+    lastTrack = { x: player.x, y: player.y, a: player.angle, t: tGlobal, rover: hasRover, tw: vehId === 'buggy' ? 17 : vehId === 'truck' ? 32 : 24, f: stepFlip };
     tracks.push(lastTrack); if (tracks.length > 500) tracks.shift();
   }
   function drawTracks(z) {
@@ -1022,7 +1025,7 @@
     moving += ((ml > 0.05 ? 1 : 0) - moving) * Math.min(1, dt * 8);
     walk += ml * player.speed * dt;
     const sg = flip ? -1 : 1, wmx = mx * sg, wmy = my * sg; // Bildschirm-Richtung → Mond-Richtung
-    if (ml > 0.05) { player.angle = Math.atan2(wmy, wmx); addTrack(); }
+    if (ml > 0.05) { player.angle = Math.atan2(wmy, wmx); if (vehId !== 'hover') addTrack(); }
     player.x = wrap(player.x + wmx * player.speed * dt);
     player.y += wmy * player.speed * dt;
     // Über den Nord- oder Südpol: auf der anderen Seite des Mondes weiter, Ansicht dreht sich mit
@@ -1114,6 +1117,56 @@
     const vg = ctx.createLinearGradient(-6, -12, 6, -4); vg.addColorStop(0, '#ffe08a'); vg.addColorStop(1, '#d9902b');
     ctx.fillStyle = vg; ctx.beginPath(); ctx.ellipse(0, -7, 6.5, 4.5, 0, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(-2.5, -8.5, 2, 1.2, -.5, 0, 7); ctx.fill();
+  }
+  function drawTruck() {
+    const bob = Math.sin(walk * .2) * 1 * moving, f = Math.min(1, tank / tankMax);
+    // Räder (doppelt hinten)
+    for (const [wx, wy] of [[-30, -34], [30, -34], [-32, 16], [32, 16], [-32, 36], [32, 36]]) {
+      ctx.fillStyle = '#1e222c'; ctx.beginPath(); ctx.roundRect(wx - 8, wy - 10, 16, 20, 4); ctx.fill();
+      ctx.strokeStyle = '#4a5165'; ctx.lineWidth = 2; const off = (walk * .5) % 5;
+      for (let k = -2; k < 4; k++) { const ly = wy - 10 + ((k * 5 + off + 25) % 20); ctx.beginPath(); ctx.moveTo(wx - 7, ly); ctx.lineTo(wx + 7, ly); ctx.stroke(); }
+    }
+    // breite Saugwalze vorne
+    ctx.fillStyle = '#5ac8ff'; ctx.fillRect(-60, -64, 120, 10); ctx.fillStyle = '#2a2f45'; ctx.fillRect(-6, -56, 12, 8);
+    ctx.save(); ctx.translate(0, bob);
+    ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2.5;
+    // Fahrerhaus
+    ctx.fillStyle = '#e04f3f'; ctx.beginPath(); ctx.roundRect(-26, -50, 52, 30, 7); ctx.fill(); ctx.stroke();
+    const cg = ctx.createLinearGradient(-20, -48, 20, -38); cg.addColorStop(0, '#ffe08a'); cg.addColorStop(1, '#d9902b');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(-20, -48, 40, 11, 4); ctx.fill();
+    ctx.fillStyle = (tGlobal % .8) < .4 ? '#ffd36b' : '#7a5a1a'; ctx.beginPath(); ctx.arc(-15, -28, 3, 0, 7); ctx.arc(15, -28, 3, 0, 7); ctx.fill();
+    // großer Tank mit Füllstand
+    ctx.fillStyle = '#c9cfdc'; ctx.beginPath(); ctx.roundRect(-28, -16, 56, 66, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#4a5165'; ctx.beginPath(); ctx.roundRect(-20, -8, 40, 50, 10); ctx.fill();
+    ctx.fillStyle = '#d9dfee'; ctx.beginPath(); ctx.roundRect(-20, -8 + 50 * (1 - f), 40, 50 * f, 10); ctx.fill();
+    ctx.strokeStyle = '#8f97aa'; ctx.lineWidth = 3; for (const yy of [-2, 22, 44]) { ctx.beginPath(); ctx.moveTo(-28, yy); ctx.lineTo(28, yy); ctx.stroke(); }
+    ctx.fillStyle = '#ffcc33'; ctx.fillRect(-28, 46, 56, 4);
+    ctx.restore();
+  }
+  function drawHover() {
+    const hov = 6 + Math.sin(tGlobal * 3) * 3, f = Math.min(1, tank / tankMax);
+    // Schatten auf dem Boden (das Gefährt schwebt)
+    ctx.fillStyle = 'rgba(0,0,4,.45)'; ctx.beginPath(); ctx.ellipse(hov * .8, hov * 1.4, 40, 40, 0, 0, 7); ctx.fill();
+    // Saugstrahl
+    const bg = ctx.createRadialGradient(0, 0, 10, 0, 0, 60); bg.addColorStop(0, 'rgba(120,220,255,.35)'); bg.addColorStop(1, 'rgba(120,220,255,0)');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, 60, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(-hov * .3, -hov * .5); ctx.scale(1 + hov * .006, 1 + hov * .006);
+    // Untertasse
+    const g = ctx.createRadialGradient(-12, -14, 4, 0, 0, 42); g.addColorStop(0, '#ffffff'); g.addColorStop(.7, '#b8c2d6'); g.addColorStop(1, '#6d7488');
+    ctx.fillStyle = g; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 40, 0, 7); ctx.fill(); ctx.stroke();
+    // umlaufende Lichter
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + tGlobal * 2; const on = (k + Math.floor(tGlobal * 6)) % 3 === 0;
+      ctx.fillStyle = on ? '#7df0ff' : '#2b4a5a'; ctx.beginPath(); ctx.arc(Math.cos(a) * 33, Math.sin(a) * 33, 3.2, 0, 7); ctx.fill(); }
+    // Ring mit Füllstand
+    ctx.strokeStyle = 'rgba(40,46,62,.5)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 24, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(0, 0, 24, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
+    // Glaskuppel mit Pilot
+    ctx.fillStyle = 'rgba(190,225,255,.75)'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 2, 7, 0, 7); ctx.fill(); ctx.stroke();
+    const vg = ctx.createLinearGradient(-5, -6, 5, 0); vg.addColorStop(0, '#ffe08a'); vg.addColorStop(1, '#d9902b');
+    ctx.fillStyle = vg; ctx.beginPath(); ctx.ellipse(0, -1, 5, 3, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(-6, -8, 4, 2, -.6, 0, 7); ctx.fill();
+    ctx.restore();
   }
   function drawBuggy() {
     const bob = Math.sin(walk * .3) * 1.5 * moving;
@@ -1305,7 +1358,7 @@
 
     // Partikel
     // Staubwolken: wirbeln in die Saugdüse
-    const nzx = player.x + Math.cos(player.angle) * (hasRover ? 40 : 26), nzy = player.y + Math.sin(player.angle) * (hasRover ? 40 : 26);
+    const nd = nozzleDist(), nzx = player.x + Math.cos(player.angle) * nd, nzy = player.y + Math.sin(player.angle) * nd;
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.t += 1 / 22;
       p.x = player.x + wd(p.x - player.x);
@@ -1323,7 +1376,7 @@
     // Spieler (bei weitem Zoom etwas größer, damit man ihn findet)
     const ps = Math.max(1, 0.5 / z);
     ctx.save(); ctx.translate(player.x, player.y); ctx.scale(ps, ps); ctx.rotate(player.angle + Math.PI / 2);
-    if (vehId === 'rover') drawRover(); else if (vehId === 'buggy') drawBuggy(); else drawAstronaut();
+    if (vehId === 'rover') drawRover(); else if (vehId === 'buggy') drawBuggy(); else if (vehId === 'truck') drawTruck(); else if (vehId === 'hover') drawHover(); else drawAstronaut();
     ctx.restore();
     drawShip();
 
