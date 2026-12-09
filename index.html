@@ -7905,7 +7905,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&km){kmS().
 $('kmBtn').onclick=kmOpen;
 // 09.12.2026: Mondsauger – eigenständiges Minispiel, Spielstand liegt getrennt (mondsauger_save_v1)
 function msOpen(){if(!$('modal').hidden||editing||pending||km||hd||sv)return;let ov=$('msOv');if(!ov){ov=document.createElement('div');ov.id='msOv';document.body.appendChild(ov);}
-ov.innerHTML='<iframe src="mondsauger.html?v=1" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
+ov.innerHTML='<iframe src="mondsauger.html?v=2" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
 $('msClose').onclick=msClose;}
 function msClose(){const ov=$('msOv');if(ov){const f=ov.querySelector('iframe');try{f&&f.contentWindow&&f.contentWindow.dispatchEvent(new Event('pagehide'));}catch(e){}ov.hidden=true;ov.innerHTML='';}document.body.classList.remove('hdon');lastHud='';}
 $('msBtn').onclick=msOpen;
@@ -8682,6 +8682,10 @@ const PATCHES=[
    hero:['🐉 Angriffe werden gezählt','Bei sehr hoher Kampfkraft wurden Angriffe auf den Welt- und Allianz-Boss nicht gezählt. Das ist behoben.'],
    items:()=>[['Nicht verloren:','Die fehlgeschlagenen Angriffe wurden nicht verbraucht – du hast sie heute noch.'],
      ['Kein Verlassen mehr:','Während ein Boss-Kampf läuft, sind die anderen Knöpfe im Fenster gesperrt, bis der Kampf vorbei ist.']]},
+  {id:'pn259',date:'2026-12-09',title:'Mondsauger: Mond-Rover',hero:['🛞 Mond-Rover','Im Mondsauger gibt es jetzt das erste Fahrzeug: Der Mond-Rover saugt viel breiter, fährt schneller und hat einen doppelt so großen Tank.'],
+   items:()=>['🛞 Kaufen kannst du ihn im Shop an der Station unter „Fahrzeuge“ (3.000 Mondtaler)','🚀 Er wird freigeschaltet, sobald du den Mondsauger 3000 hast'],
+  en:{title:'Moon Sweeper: Moon Rover',hero:['🛞 Moon Rover','The first vehicle has arrived in Moon Sweeper: the Moon Rover vacuums much wider, drives faster and has a tank twice as big.'],
+   items:()=>['🛞 Buy it in the station shop under “Vehicles” (3,000 moon coins)','🚀 It unlocks once you own the Moon Sweeper 3000']}},
   {id:'pn258',date:'2026-12-09',title:'Neues Minispiel: Mondsauger',hero:['🌙 Mondsauger','Unter 🏰 Mehr gibt es ein neues Minispiel: Saug den Staub vom Mond, bring ihn zur Station und kauf bessere Werkzeuge.'],
    items:()=>['🪥 Du startest mit der Zahnbürste – später gibt es Besen, Staubsauger und den Mondsauger 3000','🛢️ Größerer Tank und 👟 Mondstiefel im Shop an der Station','💾 Dein Fortschritt wird automatisch gespeichert'],
   en:{title:'New mini game: Moon Sweeper',hero:['🌙 Moon Sweeper','There is a new mini game under 🏰 More: vacuum the dust off the moon, bring it to the station and buy better tools.'],

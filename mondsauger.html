@@ -41,6 +41,8 @@
   <div id="shopMoney" style="color:#ffd36b;font-weight:700"></div>
   <h3>Werkzeuge</h3>
   <div id="toolList"></div>
+  <h3>Fahrzeuge</h3>
+  <div id="vehList"></div>
   <h3>Verbesserungen</h3>
   <div id="upList"></div>
   <button id="resetBtn" style="margin-top:18px;width:100%;background:none;border:1px solid #6b2c3a;color:#ff8a9a;border-radius:10px;padding:10px;font-size:14px">Spielstand löschen</button>
@@ -122,6 +124,14 @@
   let toolLvl = 0, tankLvl = 0, speedLvl = 0;
   let tool = TOOLS[0];
   let tank = 0, tankMax = 50, money = 0;
+  // Fahrzeug: Mond-Rover (saugt breiter, fährt schneller, doppelter Tank)
+  const ROVER = { name: 'Mond-Rover', icon: '🛞', radius: 90, cost: 3000, speedMul: 1.5, tankMul: 2 };
+  let hasRover = false;
+  const curRadius = () => hasRover ? Math.max(ROVER.radius, tool.radius) : tool.radius;
+  function recalc() {
+    tankMax = tankCap(tankLvl) * (hasRover ? ROVER.tankMul : 1);
+    player.speed = speedOf(speedLvl) * (hasRover ? ROVER.speedMul : 1);
+  }
   const tankCap = l => Math.round(50 * Math.pow(1.6, l));
   const tankCost = l => Math.round(30 * Math.pow(2, l));
   const speedOf = l => 170 + 25 * l;
@@ -151,15 +161,21 @@
         money -= t.cost; toolLvl = i; tool = t; say(t.icon + ' ' + t.name + ' gekauft!');
       }));
     });
+    const vl = document.getElementById('vehList'); vl.innerHTML = '';
+    const needTool = toolLvl < TOOLS.length - 1;
+    vl.appendChild(row(ROVER.icon, ROVER.name, needTool && !hasRover ? 'Erst ab Mondsauger 3000 · Saugbreite ' + ROVER.radius * 2 : 'Saugbreite ' + ROVER.radius * 2 + ' · Tempo ×1,5 · Tank ×2',
+      hasRover ? 'Aktiv' : ROVER.cost + ' 🌙', !hasRover && !needTool && money >= ROVER.cost, hasRover, () => {
+        money -= ROVER.cost; hasRover = true; recalc(); say('🛞 Mond-Rover gekauft! Gib Gas!', 2.5);
+      }));
     const ul = document.getElementById('upList'); ul.innerHTML = '';
     const tMax = tankLvl >= MAX_UP, sMax = speedLvl >= MAX_UP;
-    ul.appendChild(row('🛢️', 'Größerer Tank (Stufe ' + tankLvl + ')', tMax ? 'Maximal: ' + tankMax : tankMax + ' → ' + tankCap(tankLvl + 1),
+    ul.appendChild(row('🛢️', 'Größerer Tank (Stufe ' + tankLvl + ')', tMax ? 'Maximal: ' + tankMax : tankMax + ' → ' + tankCap(tankLvl + 1) * (hasRover ? ROVER.tankMul : 1),
       tMax ? 'MAX' : tankCost(tankLvl) + ' 🌙', !tMax && money >= tankCost(tankLvl), tMax, () => {
-        money -= tankCost(tankLvl); tankLvl++; tankMax = tankCap(tankLvl);
+        money -= tankCost(tankLvl); tankLvl++; recalc();
       }));
-    ul.appendChild(row('👟', 'Mondstiefel (Stufe ' + speedLvl + ')', sMax ? 'Maximal' : 'Tempo ' + speedOf(speedLvl) + ' → ' + speedOf(speedLvl + 1),
+    ul.appendChild(row('👟', 'Mondstiefel (Stufe ' + speedLvl + ')', sMax ? 'Maximal' : 'Tempo ' + Math.round(player.speed) + ' → ' + Math.round(speedOf(speedLvl + 1) * (hasRover ? ROVER.speedMul : 1)),
       sMax ? 'MAX' : speedCost(speedLvl) + ' 🌙', !sMax && money >= speedCost(speedLvl), sMax, () => {
-        money -= speedCost(speedLvl); speedLvl++; player.speed = speedOf(speedLvl);
+        money -= speedCost(speedLvl); speedLvl++; recalc();
       }));
   }
 
@@ -181,7 +197,7 @@
   // ---------- Saugen ----------
   function suck() {
     if (tank >= tankMax) return;
-    const r = tool.radius;
+    const r = curRadius();
     const g0x = Math.max(0, (player.x - r) / CELL | 0), g1x = Math.min(N - 1, (player.x + r) / CELL | 0);
     const g0y = Math.max(0, (player.y - r) / CELL | 0), g1y = Math.min(N - 1, (player.y + r) / CELL | 0);
     let got = 0;
@@ -261,15 +277,27 @@
 
     // Saugradius
     ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(player.x, player.y, tool.radius, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(player.x, player.y, curRadius(), 0, 7); ctx.stroke();
 
-    // Spieler (Astronaut mit Zahnbürste)
+    // Spieler: Rover oder Astronaut mit Werkzeug
+    if (hasRover) {
+      ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.angle + Math.PI / 2);
+      ctx.fillStyle = '#2a2f45';
+      for (const [wx, wy] of [[-24, -20], [24, -20], [-24, 0], [24, 0], [-24, 20], [24, 20]]) ctx.fillRect(wx - 6, wy - 7, 12, 14);
+      ctx.fillStyle = '#5ac8ff'; ctx.fillRect(-46, -40, 92, 8); // breite Saugdüse vorne
+      ctx.fillStyle = '#e8ecf5'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-20, -30, 40, 60, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(0, -14, 12, 8, 0, 0, 7); ctx.fill(); // Cockpit
+      ctx.fillStyle = '#9aa3b8'; ctx.fillRect(-12, 4, 24, 20); // Staubtank
+      ctx.restore();
+    } else {
     ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.angle + Math.PI / 2);
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(0, 0, player.radius, 0, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(0, -5, 9, 6, 0, 0, 7); ctx.fill(); // Visier
     ctx.fillStyle = '#5ac8ff'; ctx.fillRect(-3, -player.radius - 12, 6, 12); // Bürste
     ctx.restore();
+    }
 
     // Pfeil zur Station, wenn Tank voll
     if (tank >= tankMax) {
@@ -292,7 +320,7 @@
     // HUD
     document.getElementById('money').textContent = '🌙 ' + money + ' Mondtaler';
     document.getElementById('clean').textContent = ((1 - dustLeft / totalDust) * 100).toFixed(2) + '% sauber';
-    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + tool.name;
+    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (hasRover ? ROVER.icon + ' ' + ROVER.name : tool.name);
     document.getElementById('tankFill').style.width = (tank / tankMax * 100) + '%';
 
     requestAnimationFrame(loop);
@@ -319,7 +347,7 @@
     if (saveBlocked) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        money, tank, toolLvl, tankLvl, speedLvl, px: player.x, py: player.y, dust: packDust(), t: Date.now()
+        money, tank, toolLvl, tankLvl, speedLvl, hasRover, px: player.x, py: player.y, dust: packDust(), t: Date.now()
       }));
     } catch (e) {}
   }
@@ -329,8 +357,7 @@
     if (!s) return false;
     money = s.money | 0; toolLvl = s.toolLvl | 0; tankLvl = s.tankLvl | 0; speedLvl = s.speedLvl | 0;
     tool = TOOLS[Math.min(toolLvl, TOOLS.length - 1)];
-    tankMax = tankCap(tankLvl); tank = Math.min(s.tank | 0, tankMax);
-    player.speed = speedOf(speedLvl);
+    hasRover = !!s.hasRover; recalc(); tank = Math.min(s.tank | 0, tankMax);
     if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
     if (s.dust) {
       unpackDust(s.dust);
