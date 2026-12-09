@@ -53,8 +53,11 @@
 <button id="buildBtn" type="button">🏗️ Bauen</button>
 <div id="buildPanel">
   <h2><span>🏗️ Bauen</span><button id="closeBuild">✕</button></h2>
-  <div id="buildMoney" style="color:#ffd36b;font-weight:700"></div>
-  <div style="font-size:13px;color:#b5c0dc;margin-top:4px">Gebäude gehen nur auf sauber gesaugtem Boden.</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+    <div><div id="buildMoney" style="color:#ffd36b;font-weight:700"></div>
+    <div style="font-size:12px;color:#b5c0dc">Nur auf sauber gesaugtem Boden</div></div>
+    <button id="delBtn" type="button" style="border:none;border-radius:10px;padding:10px 12px;font-weight:800;font-size:15px;background:#5a3040;color:#ffd6de;white-space:nowrap">🗑️ Abreißen</button>
+  </div>
   <h3>Gebäude</h3>
   <div id="buildList"></div>
 </div>
@@ -236,11 +239,11 @@
   const PACK = 10; // ein Staubsack auf dem Band = 10 Mondstaub
   const BTYPES = {
     lager: { name: 'Lager', icon: '📦', cost: 150, w: 2, h: 2, cap: 1000, stoneMax: 100,
-      desc: 'Fasst 1.000 Mondstaub und 100 Mondsteine. Reinfahren: Staub einlagern, Steine mitnehmen. Bänder holen automatisch heraus.' },
+      desc: '1.000 Staub + 100 Steine. Reinfahren lagert ein.' },
     presse: { name: 'Presse', icon: '🏭', cost: 500, w: 2, h: 2, inCap: 200, outCap: 50, ratio: 10, time: 2,
-      desc: 'Presst 10 Mondstaub zu 1 Mondstein (alle 2 Sek.). Bekommt Staub vom Band oder von dir, Bänder holen die Steine ab.' },
+      desc: '10 Staub → 1 Mondstein, alle 2 Sek.' },
     band: { name: 'Fließband', icon: '➡️', cost: 20, w: 1, h: 1, speed: 1.25,
-      desc: 'Transportiert Staubsäcke und Steine. Zieht automatisch aus Lager oder Presse dahinter. Am Ende: Lager, Presse oder Station (wird verkauft).' },
+      desc: 'Läuft in Fahrtrichtung, zieht aus Lager/Presse dahinter.' },
   };
   let buildings = [];
   const STONE_PRICE = 15; // 10 Staub = 10 Taler, als Stein 15 Taler
@@ -298,8 +301,9 @@
       const n = buildings.filter(b => b.t === t).length;
       bl.appendChild(row(T.icon, T.name + (n ? ' (' + n + ' gebaut)' : ''), T.desc, fmtN(T.cost) + ' 🌙', money >= T.cost, false, () => startPlacing(t)));
     }
-    bl.appendChild(row('🗑️', 'Abreißen', 'Fahr auf ein Gebäude oder Band. Du bekommst die Hälfte zurück, der Inhalt geht verloren.', 'Wählen', buildings.length > 0, false, () => startPlacing('_del')));
+    const db = document.getElementById('delBtn'); db.disabled = !buildings.length; db.style.opacity = buildings.length ? 1 : .45;
   }
+  document.getElementById('delBtn').onclick = () => { if (buildings.length) startPlacing('_del'); };
   function stopPlacing() { placing = null; placeBar.style.display = 'none'; }
   noBtn.onclick = stopPlacing;
   autoBtn.onclick = () => {

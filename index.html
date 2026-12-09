@@ -7905,7 +7905,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&km){kmS().
 $('kmBtn').onclick=kmOpen;
 // 09.12.2026: Mondsauger – eigenständiges Minispiel, Spielstand liegt getrennt (mondsauger_save_v1)
 function msOpen(){if(!$('modal').hidden||editing||pending||km||hd||sv)return;let ov=$('msOv');if(!ov){ov=document.createElement('div');ov.id='msOv';document.body.appendChild(ov);}
-ov.innerHTML='<iframe src="mondsauger.html?v=8" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
+ov.innerHTML='<iframe src="mondsauger.html?v=9" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
 $('msClose').onclick=msClose;}
 function msClose(){const ov=$('msOv');if(ov){const f=ov.querySelector('iframe');try{f&&f.contentWindow&&f.contentWindow.dispatchEvent(new Event('pagehide'));}catch(e){}ov.hidden=true;ov.innerHTML='';}document.body.classList.remove('hdon');lastHud='';}
 $('msBtn').onclick=msOpen;
@@ -8682,6 +8682,10 @@ const PATCHES=[
    hero:['🐉 Angriffe werden gezählt','Bei sehr hoher Kampfkraft wurden Angriffe auf den Welt- und Allianz-Boss nicht gezählt. Das ist behoben.'],
    items:()=>[['Nicht verloren:','Die fehlgeschlagenen Angriffe wurden nicht verbraucht – du hast sie heute noch.'],
      ['Kein Verlassen mehr:','Während ein Boss-Kampf läuft, sind die anderen Knöpfe im Fenster gesperrt, bis der Kampf vorbei ist.']]},
+  {id:'pn266',date:'2026-12-09',title:'Mondsauger: Abreißen leichter finden',hero:['🗑️ Abreißen ganz oben','Der Abreißen-Knopf im Bau-Menü steht jetzt direkt oben neben deinem Geld – auch auf kleinen Handys sofort sichtbar.'],
+   items:()=>['📱 Das Bau-Menü passt jetzt ohne Scrollen auf kleine Bildschirme','✂️ Kürzere Beschreibungen bei Lager, Presse und Fließband','🌙 Die Mondbasis kann man nicht abreißen'],
+  en:{title:'Moon Sweeper: demolish easier to find',hero:['🗑️ Demolish at the top','The demolish button in the build menu is now right at the top next to your money – visible straight away even on small phones.'],
+   items:()=>['📱 The build menu now fits on small screens without scrolling','✂️ Shorter descriptions for storage, press and conveyor belt','🌙 The moon base cannot be demolished']}},
   {id:'pn265',date:'2026-12-09',title:'Mondsauger: Die Mondbasis',hero:['🌙 Mondbasis','Die Ankaufstelle in der Mitte ist jetzt eine richtige kleine Mondbasis – mit Kuppeln, Gewächshaus, Landeplatz, Solarfeldern und Radar.'],
    items:()=>['🛰️ Radarschüssel dreht sich, das Warnlicht am Mast blinkt','🛬 Landeplatz mit Positionslichtern','💰 Verkauft wird wie bisher im leuchtenden Kreis in der Mitte'],
   en:{title:'Moon Sweeper: the moon base',hero:['🌙 Moon base','The selling point in the middle is now a real little moon base – with domes, a greenhouse, a landing pad, solar panels and a radar.'],
