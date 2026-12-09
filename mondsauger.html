@@ -144,19 +144,19 @@
   const base = document.createElement('canvas');
   base.width = base.height = TILE;
   const b = base.getContext('2d');
-  b.fillStyle = '#c9ccd6'; b.fillRect(0, 0, TILE, TILE);
+  b.fillStyle = '#b4b4b6'; b.fillRect(0, 0, TILE, TILE);
   // feine Körnung des Bodens
-  for (let i = 0; i < 6000; i++) { const g = 180 + rnd() * 50 | 0; b.fillStyle = `rgba(${g},${g + 2},${g + 10},.35)`; b.fillRect(rnd() * TILE, rnd() * TILE, 1 + rnd() * 3, 1 + rnd() * 3); }
+  for (let i = 0; i < 6000; i++) { const g = 150 + rnd() * 90 | 0; b.fillStyle = `rgba(${g},${g},${g + 2},.4)`; b.fillRect(rnd() * TILE, rnd() * TILE, 1 + rnd() * 3, 1 + rnd() * 3); }
   const onTile = (x0, y0, r, fn) => { for (const ox of [-TILE, 0, TILE]) for (const oy of [-TILE, 0, TILE]) { const x = x0 + ox, y = y0 + oy; if (x + r < 0 || x - r > TILE || y + r < 0 || y - r > TILE) continue; fn(x, y); } };
   // Krater: Mulde mit Schatten oben links und hellem Rand unten rechts (Sonne von oben links)
   for (let i = 0; i < 70; i++) {
     const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 8 + Math.pow(rnd(), 2) * 85;
     onTile(x0, y0, r * 1.3, (x, y) => {
       const rim = b.createRadialGradient(x, y, r * .8, x, y, r * 1.25);
-      rim.addColorStop(0, 'rgba(235,238,246,.55)'); rim.addColorStop(1, 'rgba(235,238,246,0)');
+      rim.addColorStop(0, 'rgba(240,240,242,.7)'); rim.addColorStop(1, 'rgba(240,240,242,0)');
       b.fillStyle = rim; b.beginPath(); b.arc(x, y, r * 1.25, 0, 7); b.fill();
       const bowl = b.createLinearGradient(x - r, y - r, x + r, y + r);
-      bowl.addColorStop(0, 'rgba(95,100,118,.75)'); bowl.addColorStop(.55, 'rgba(160,165,180,.55)'); bowl.addColorStop(1, 'rgba(225,228,238,.6)');
+      bowl.addColorStop(0, 'rgba(18,18,22,.9)'); bowl.addColorStop(.45, 'rgba(70,70,76,.7)'); bowl.addColorStop(.6, 'rgba(165,165,170,.5)'); bowl.addColorStop(1, 'rgba(245,245,247,.75)');
       b.fillStyle = bowl; b.beginPath(); b.arc(x, y, r, 0, 7); b.fill();
       b.strokeStyle = 'rgba(80,85,100,.35)'; b.lineWidth = Math.max(1, r * .06); b.beginPath(); b.arc(x, y, r, Math.PI * .85, Math.PI * 1.75); b.stroke();
       b.strokeStyle = 'rgba(255,255,255,.5)'; b.beginPath(); b.arc(x, y, r, Math.PI * -.15, Math.PI * .75); b.stroke();
@@ -167,8 +167,8 @@
     const x0 = rnd() * TILE, y0 = rnd() * TILE, r = 3 + Math.pow(rnd(), 3) * 16, n = 6 + (rnd() * 3 | 0);
     const pts = []; for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, rr = r * (.7 + rnd() * .45); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
     onTile(x0, y0, r * 2, (x, y) => {
-      b.fillStyle = 'rgba(60,62,75,.35)'; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px + r * .4, y + py + r * .5) : b.moveTo(x + px + r * .4, y + py + r * .5)); b.fill();
-      const rg = b.createLinearGradient(x - r, y - r, x + r, y + r); rg.addColorStop(0, '#d9dce6'); rg.addColorStop(1, '#7f8496');
+      b.fillStyle = 'rgba(8,8,12,.75)'; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px + r * .7, y + py + r * .8) : b.moveTo(x + px + r * .7, y + py + r * .8)); b.fill();
+      const rg = b.createLinearGradient(x - r, y - r, x + r, y + r); rg.addColorStop(0, '#e6e6e8'); rg.addColorStop(1, '#4a4a50');
       b.fillStyle = rg; b.beginPath(); pts.forEach(([px, py], k) => k ? b.lineTo(x + px, y + py) : b.moveTo(x + px, y + py)); b.closePath(); b.fill();
     });
   }
@@ -562,7 +562,7 @@
         for (let k = 0; k < 26; k++) { const a = k / 26 * 7, sp = 90 + Math.random() * 80; spawn(x + w / 2 + Math.cos(a) * w * .45, b.gy * BG + h / 2 + Math.sin(a) * h * .45, Math.cos(a) * sp, Math.sin(a) * sp, .9, '170,160,148', 10 + Math.random() * 8, 'puff'); }
       }
       if (b.t === 'lager') {
-        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + sdx, y + sdy, w, h);
+        ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.fillRect(x + sdx * 1.6, y + sdy * 1.6, w, h);
         ctx.fillStyle = '#8a6a44'; ctx.strokeStyle = '#3d2c18'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#a7845a';
@@ -572,7 +572,7 @@
         ctx.fillStyle = f >= 1 ? '#ff7a7a' : '#d9dfee'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * f, 8);
       } else if (b.t === 'muehle') {
         const st = b.st, work = st.prog > 0;
-        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + sdx, y + sdy, w, h);
+        ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.fillRect(x + sdx * 1.6, y + sdy * 1.6, w, h);
         ctx.fillStyle = '#7a6f5c'; ctx.strokeStyle = '#2f281c'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
         // Mahlstein dreht sich beim Arbeiten
@@ -589,7 +589,7 @@
         ctx.fillStyle = '#d9b866'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * st.prog, 8);
       } else if (b.t === 'presse') {
         const st = b.st, work = st.prog > 0;
-        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + sdx, y + sdy, w, h);
+        ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.fillRect(x + sdx * 1.6, y + sdy * 1.6, w, h);
         ctx.fillStyle = '#5d6b85'; ctx.strokeStyle = '#232a3a'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#3a4357'; ctx.fillRect(x + w - 34, y + 10, 18, 26);
@@ -710,9 +710,9 @@
     let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < dust.length; i++) {
       const gx = i % NX, gy = (i / NX) | 0, reg = regionAt(gx, gy);
-      const g = 70 + reg * 75 + r() * 10 | 0, o = i * 4; dustShade[i] = g;
+      const g = 52 + reg * 95 + r() * 12 | 0, o = i * 4; dustShade[i] = g;
       if (starAt(gx, gy)) { starMap[i] = 1; px[o] = g + 14; px[o + 1] = g + 18; px[o + 2] = g + 40; }
-      else { px[o] = g + 8; px[o + 1] = g + 2; px[o + 2] = g - 6; }
+      else { px[o] = g + 2; px[o + 1] = g + 1; px[o + 2] = g; }
       px[o + 3] = dust[i] ? 255 : 0;
     }
     d.putImageData(img, 0, 0);
@@ -772,12 +772,13 @@
   }
 
   // ---------- Zoom ----------
-  const Z_MAX = 2, Z_MIN = 0.006, Z_FLAT = () => W / (WX * 0.3); // darunter: Kugel-Ansicht
+  const GK = 0.55; // Größe der Mondkugel in der Weltraum-Ansicht
+  const Z_MAX = 2, Z_MIN = 0.012, Z_FLAT = () => W / (WX * 0.3); // darunter: Kugel-Ansicht
   let zoom = 1, zoomT = 1;
   const clampZ = z => Math.max(Z_MIN, Math.min(Z_MAX, z));
   document.getElementById('zIn').onclick = () => { zoomT = clampZ(zoomT * 1.8); };
   document.getElementById('zOut').onclick = () => { zoomT = clampZ(zoomT / 1.8); };
-  document.getElementById('zAll').onclick = () => { zoomT = zoomT < Z_FLAT() ? 1 : clampZ(Math.min(W, H) * 0.36 * Math.PI / WX); };
+  document.getElementById('zAll').onclick = () => { zoomT = zoomT < Z_FLAT() ? 1 : clampZ(Math.min(W, H) * 0.36 * Math.PI / (WX * GK)); };
   addEventListener('wheel', e => { e.preventDefault(); zoomT = clampZ(zoomT * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault());
 
@@ -1107,6 +1108,35 @@
     ctx.restore();
   }
 
+  // Horizont: Der Mondrand ist ein Bogen oben im Bild. Beim Rauszoomen wird der Bogen immer kleiner,
+  // bis er genau die Kugel der Weltraum-Ansicht ist.
+  function horizonCircle(z) {
+    const zf = Z_FLAT(), Rf = WX * zf / Math.PI * GK;
+    const t = Math.max(0, Math.min(1, Math.log(1 / z) / Math.log(1 / zf)));
+    // Bogen deutlich sichtbar gekrümmt, beim Rauszoomen wird daraus genau die Mondkugel
+    const Rl = Math.exp(Math.log(W * 1.5) + (Math.log(Rf) - Math.log(W * 1.5)) * t);
+    const dTop = H * .3 + (Rl - H * .3) * t * t; // Abstand Spieler → Mondrand oben
+    return { cx: W / 2, cy: H / 2 - dTop + Rl, R: Rl, t };
+  }
+  function drawHorizon(z) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const h = horizonCircle(z);
+    // Wölbung: zum Rand der Kugel hin wird es dunkler
+    const sh = ctx.createRadialGradient(h.cx, h.cy, Math.max(0, Math.min(h.R * .985 - H * .35, h.R * .6)), h.cx, h.cy, h.R);
+    sh.addColorStop(0, 'rgba(0,0,6,0)'); sh.addColorStop(.75, 'rgba(0,0,6,.25)'); sh.addColorStop(1, 'rgba(0,0,6,.7)');
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+    // Alles außerhalb des Mondrands ist Weltall
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(h.cx, h.cy, h.R, 0, Math.PI * 2, true); ctx.clip('evenodd');
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(gal, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const er = Math.max(16, Math.min(38, W * .085));
+    if (h.t < .6) drawEarth(W * .6, Math.max(er + 70, h.cy - h.R - er * 1.1 - 10), er);
+    ctx.restore();
+    // heller Rand des Mondes (Sonnenlicht am Horizont)
+    ctx.strokeStyle = 'rgba(230,230,235,.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(h.cx, h.cy, h.R, 0, Math.PI * 2); ctx.stroke();
+  }
+
   let fxDt = 0;
   function drawFlatView() {
     const z = zoom;
@@ -1195,16 +1225,12 @@
 
     drawNight(z);
 
-    // Wölbung: zum Rand hin dunkler, die Oberfläche wirkt gekrümmt
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.hypot(W, H) * .62);
-    vg.addColorStop(0, 'rgba(5,6,13,0)'); vg.addColorStop(1, 'rgba(5,6,13,.6)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    drawHorizon(z);
   }
 
   // ---------- Mondbasis (in der Mitte, hier wird verkauft) ----------
   function dome(x, y, r, body, glass) {
-    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.arc(x + sdx * .6, y + sdy, r, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.beginPath(); ctx.arc(x + sdx, y + sdy * 1.5, r, 0, 7); ctx.fill();
     const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
     g.addColorStop(0, '#ffffff'); g.addColorStop(.6, body); g.addColorStop(1, '#6d7488');
     ctx.fillStyle = g; ctx.strokeStyle = '#2a2f45'; ctx.lineWidth = 2.5;
@@ -1217,7 +1243,7 @@
     const t = tGlobal, R = BASE_R;
     ctx.save();
     // Bodenplatte mit Plattenfugen und Warnring
-    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(x + 5, y + 7, R, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,4,.6)'; ctx.beginPath(); ctx.arc(x + sdx * 1.2, y + sdy * 1.5, R, 0, 7); ctx.fill();
     ctx.fillStyle = '#7d8496'; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, R - 8, 0, 7); ctx.clip();
     ctx.fillStyle = '#9aa1b2'; ctx.fillRect(x - R, y - R, R * 2, R * 2);
@@ -1329,7 +1355,7 @@
   }
   function drawGlobeView() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const R = WX * zoom / Math.PI, cx = W / 2, cy = H / 2;
+    const R = WX * zoom / Math.PI * GK, cx = W / 2, cy = H / 2;
     // Sternschnuppen
     if (Math.random() < fxDt * .35) shooting.push({ x: Math.random() * W, y: Math.random() * H * .5, vx: -260 - Math.random() * 200, vy: 120 + Math.random() * 80, t: 0 });
     for (let i = shooting.length - 1; i >= 0; i--) {
