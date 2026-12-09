@@ -232,8 +232,14 @@
   const BG = 64, GNX = WX / BG, GNY = WY / BG;
   const BTYPES = {
     lager: { name: 'Lager', icon: '📦', cost: 150, w: 2, h: 2, cap: 1000, desc: 'Fasst 1.000 Mondstaub. Fahr mit vollem Tank hinein, um einzulagern.' },
+    presse: { name: 'Presse', icon: '🏭', cost: 500, w: 2, h: 2, inCap: 200, outCap: 50, ratio: 10, time: 2,
+      desc: 'Presst 10 Mondstaub zu 1 Mondstein (alle 2 Sek.). Fahr hinein: Staub abgeben, fertige Steine mitnehmen.' },
   };
   let buildings = [];
+  const STONE_PRICE = 15; // 10 Staub = 10 Taler, als Stein 15 Taler
+  let stoneCarry = 0;
+  const stoneCap = () => Math.max(10, Math.ceil(tankMax / 10));
+  const newSt = () => ({ dust: 0, stone: 0, prog: 0 });
   let placing = null;
   const gwrap = g => ((g % GNX) + GNX) % GNX;
   function bOverlaps(t, gx, gy) {
@@ -286,7 +292,7 @@
     if (!placing || placing.why) return;
     const T = BTYPES[placing.t];
     money -= T.cost;
-    buildings.push({ t: placing.t, gx: placing.gx, gy: placing.gy, st: { dust: 0 } });
+    buildings.push({ t: placing.t, gx: placing.gx, gy: placing.gy, st: newSt() });
     say(T.icon + ' ' + T.name + ' gebaut!', 2);
     placing = null; placeBar.style.display = 'none'; save();
   };
@@ -301,18 +307,39 @@
     const t = placing.why ? '❌ ' + placing.why : '✅ ' + T.icon + ' ' + T.name + ' kann hier stehen (' + fmtN(T.cost) + ' 🌙)';
     if (txt.textContent !== t) txt.textContent = t;
   }
-  // Mit vollem Tank ins Lager fahren = einlagern
+  // In ein Gebäude fahren: Lager = Staub einlagern, Presse = Staub abgeben + Steine mitnehmen
   let storeAcc = 0, storeMsgT = 0;
-  function storeIntoLager(dt) {
-    if (tank <= 0 || placing) return;
+  const note = t => { if (storeMsgT <= 0) { say(t, 1.2); storeMsgT = 1.5; } };
+  function interactBuildings(dt) {
+    if (placing) return;
     for (const b of buildings) {
-      if (b.t !== 'lager' || !inBuilding(b, player.x, player.y)) continue;
-      const free = BTYPES.lager.cap - b.st.dust;
-      if (free <= 0) { if (storeMsgT <= 0) { say('📦 Lager ist voll!', 1.5); storeMsgT = 2; } return; }
-      storeAcc += dt * Math.max(40, tankMax / 3);
-      const n = Math.min(free, tank, storeAcc | 0);
-      if (n > 0) { storeAcc -= n; tank -= n; b.st.dust += n; if (storeMsgT <= 0) { say('📦 Einlagern …', 1); storeMsgT = 1.2; } }
+      if (!inBuilding(b, player.x, player.y)) continue;
+      const T = BTYPES[b.t];
+      const cap = b.t === 'lager' ? T.cap : T.inCap;
+      if (tank > 0) {
+        const free = cap - b.st.dust;
+        if (free <= 0) note(b.t === 'lager' ? '📦 Lager ist voll!' : '🏭 Presse ist voll mit Staub');
+        else {
+          storeAcc += dt * Math.max(40, tankMax / 3);
+          const n = Math.min(free, tank, storeAcc | 0);
+          if (n > 0) { storeAcc -= n; tank -= n; b.st.dust += n; note(b.t === 'lager' ? '📦 Einlagern …' : '🏭 Staub in die Presse …'); }
+        }
+      }
+      if (b.t === 'presse' && b.st.stone > 0) {
+        const n = Math.min(b.st.stone, stoneCap() - stoneCarry);
+        if (n > 0) { b.st.stone -= n; stoneCarry += n; say('🪨 ' + n + ' Mondstein mitgenommen', 1.5); }
+        else note('🪨 Du kannst keine Steine mehr tragen');
+      }
       return;
+    }
+  }
+  // Maschinen arbeiten
+  function runMachines(dt) {
+    for (const b of buildings) {
+      if (b.t !== 'presse') continue;
+      const T = BTYPES.presse, st = b.st;
+      if (st.prog > 0) { st.prog += dt / T.time; if (st.prog >= 1) { st.stone++; st.prog = 0; } }
+      else if (st.dust >= T.ratio && st.stone < T.outCap) { st.dust -= T.ratio; st.prog = 1e-6; }
     }
   }
   function drawBuildings(z) {
@@ -329,10 +356,27 @@
         const f = b.st.dust / T.cap;
         ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
         ctx.fillStyle = f >= 1 ? '#ff7a7a' : '#d9dfee'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * f, 8);
+      } else if (b.t === 'presse') {
+        const st = b.st, work = st.prog > 0;
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 6, y + 8, w, h);
+        ctx.fillStyle = '#5d6b85'; ctx.strokeStyle = '#232a3a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 10); ctx.fill(); ctx.stroke();
+        // Schornstein mit Dampf
+        ctx.fillStyle = '#3a4357'; ctx.fillRect(x + w - 34, y + 10, 18, 26);
+        if (work) { ctx.fillStyle = 'rgba(230,235,245,.5)'; const puff = (st.prog * 3) % 1; ctx.beginPath(); ctx.arc(x + w - 25, y + 4 - puff * 20, 6 + puff * 8, 0, 7); ctx.fill(); }
+        // Pressstempel (fährt runter, während gepresst wird)
+        const down = work ? Math.sin(st.prog * Math.PI) : 0;
+        ctx.fillStyle = '#2b3242'; ctx.fillRect(x + 28, y + 40, w - 56, 52);
+        ctx.fillStyle = '#ffb347'; ctx.fillRect(x + 32, y + 44 + down * 24, w - 64, 14);
+        ctx.fillStyle = '#9aa3b8'; ctx.fillRect(x + w / 2 - 4, y + 22, 8, 22 + down * 24);
+        // Fortschritt
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 14, y + h - 22, w - 28, 8);
+        ctx.fillStyle = '#ffd36b'; ctx.fillRect(x + 14, y + h - 22, (w - 28) * st.prog, 8);
       }
       if (z > 0.25) {
         ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
-        const label = T.icon + ' ' + fmtN(b.st.dust) + ' / ' + fmtN(T.cap);
+        const label = b.t === 'lager' ? T.icon + ' ' + fmtN(b.st.dust) + ' / ' + fmtN(T.cap)
+          : T.icon + ' ' + fmtN(b.st.dust) + '/' + T.inCap + ' Staub · 🪨 ' + b.st.stone;
         const tw = ctx.measureText(label).width + 14;
         ctx.fillStyle = 'rgba(10,12,30,.8)'; ctx.beginPath(); ctx.roundRect(x + w / 2 - tw / 2, y - 26, tw, 22, 11); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.fillText(label, x + w / 2, y - 10);
@@ -374,7 +418,7 @@
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, hasRover, laps, travelX,
-        buildings: buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st })),
+        buildings: buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st })), stoneCarry,
         px: player.x, py: player.y, dust: packDust(), t: Date.now()
       }));
     } catch (e) {}
@@ -390,7 +434,8 @@
     laps = s.laps | 0;
     if (s.world === WORLD_VER) {
       travelX = +s.travelX || 0;
-      if (Array.isArray(s.buildings)) buildings = s.buildings.filter(b => BTYPES[b.t]).map(b => ({ t: b.t, gx: b.gx | 0, gy: b.gy | 0, st: { dust: (b.st && b.st.dust) | 0 } }));
+      if (Array.isArray(s.buildings)) buildings = s.buildings.filter(b => BTYPES[b.t]).map(b => ({ t: b.t, gx: b.gx | 0, gy: b.gy | 0, st: { dust: (b.st && b.st.dust) | 0, stone: (b.st && b.st.stone) | 0, prog: +(b.st && b.st.prog) || 0 } }));
+      stoneCarry = s.stoneCarry | 0;
       if (typeof s.px === 'number') { player.x = s.px; player.y = s.py; }
       if (s.dust) {
         unpackDust(s.dust);
@@ -453,10 +498,12 @@
   let sellAcc = 0;
   const atStation = () => Math.hypot(wd(player.x - station.x), player.y - station.y) <= station.r;
   function sell(dt) {
-    if (tank <= 0 || !atStation()) return;
+    if ((tank <= 0 && stoneCarry <= 0) || !atStation()) return;
+    if (stoneCarry > 0) { money += stoneCarry * STONE_PRICE; say('🪨 ' + stoneCarry + ' Mondstein verkauft: +' + fmtN(stoneCarry * STONE_PRICE) + ' 🌙', 2); stoneCarry = 0; }
     sellAcc += dt * Math.max(40, tankMax / 3); // großer Tank leert sich in ca. 3 Sekunden
-    while (sellAcc >= 1 && tank > 0) { sellAcc--; tank--; money++; }
-    if (tank === 0) say('Verkauft! 💰');
+    let sold = false;
+    while (sellAcc >= 1 && tank > 0) { sellAcc--; tank--; money++; sold = true; }
+    if (sold && tank === 0) say('Verkauft! 💰');
   }
 
   // ---------- Zoom ----------
@@ -561,7 +608,7 @@
     if (Math.abs(travelX) >= WX) { travelX -= Math.sign(travelX) * WX; laps++; say('🌕 Mond umrundet! (' + laps + '×)', 3); }
 
     suck(); sell(dt);
-    updatePlacing(); storeIntoLager(dt); if (storeMsgT > 0) storeMsgT -= dt;
+    updatePlacing(); interactBuildings(dt); runMachines(dt); if (storeMsgT > 0) storeMsgT -= dt;
     const here = atStation();
     if (!here && shopOpen) { shopOpen = false; shopEl.style.display = 'none'; }
     shopBtn.style.display = here && !shopOpen && !placing ? 'block' : 'none';
@@ -587,7 +634,7 @@
     // HUD
     document.getElementById('money').textContent = '🌙 ' + money + ' Mondtaler';
     document.getElementById('clean').textContent = ((1 - dustLeft / totalDust) * 100).toFixed(3) + '% sauber';
-    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (hasRover ? ROVER.icon + ' ' + ROVER.name : tool.name);
+    document.getElementById('tankText').textContent = 'Tank ' + tank + ' / ' + tankMax + ' · ' + (hasRover ? ROVER.icon + ' ' + ROVER.name : tool.name) + (stoneCarry ? ' · 🪨 ' + stoneCarry + '/' + stoneCap() : '');
     document.getElementById('tankFill').style.width = (tank / tankMax * 100) + '%';
 
     requestAnimationFrame(loop);
