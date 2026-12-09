@@ -35,14 +35,11 @@
   .item button.owned { background: #2f7a4a; color: #d9ffe6; }
   body.embedded #hud { padding-right: 64px; }
   #msg { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 128px); left: 50%; transform: translateX(-50%); color: #ffd36b; font-weight: 800; font-size: 16px; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .3s; white-space: nowrap; }
-  #splash { position: fixed; inset: 0; z-index: 50; background: #04050c; transition: opacity .6s; }
-  #splash canvas { width: 100%; height: 100%; display: block; }
   #money.up { color: #ffd36b; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="splash"><canvas id="splashCv"></canvas></div>
 <div id="hud">
   <div class="pill" id="money">🌙 0 Mondtaler</div>
   <div class="pill" id="clean">0% sauber</div>
@@ -1388,53 +1385,6 @@
   say(grewMsg ? '🌕 Der Mond ist 10x so groß geworden!' : loaded ? 'Willkommen zurück! 🌙' : 'Zieh mit dem Finger, um zu laufen 👆', 3.5);
   requestAnimationFrame(loop);
 
-  // ---------- Startbild: Kiel Game Studio (Geist im Raumanzug) ----------
-  (() => {
-    const sp = document.getElementById('splash'), sc = document.getElementById('splashCv'), sx = sc.getContext('2d');
-    let t0 = performance.now(), done = false;
-    const close = () => { if (done) return; done = true; sp.style.opacity = 0; setTimeout(() => sp.remove(), 650); };
-    sp.addEventListener('pointerdown', close);
-    setTimeout(close, 3200);
-    const stars = Array.from({ length: 120 }, () => [Math.random(), Math.random(), Math.random()]);
-    function frame(now) {
-      if (done && !sp.isConnected) return;
-      const t = (now - t0) / 1000, w = innerWidth, h = innerHeight;
-      sc.width = w * DPR; sc.height = h * DPR; sx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      sx.drawImage(gal, 0, 0, w, h);
-      for (const [a, b2, c] of stars) { sx.fillStyle = `rgba(255,255,255,${.3 + .7 * Math.abs(Math.sin(t * 2 + c * 9))})`; sx.fillRect(a * w, b2 * h, 1.5, 1.5); }
-      const cx = w / 2, cy = h * .38 + Math.sin(t * 2) * 8, R = Math.min(w, h) * .16;
-      const ga = Math.min(1, t * 2);
-      sx.globalAlpha = ga;
-      // Geist
-      sx.fillStyle = '#ffffff'; sx.beginPath();
-      sx.moveTo(cx - R * .75, cy + R * .9); sx.lineTo(cx - R * .75, cy); sx.arc(cx, cy, R * .75, Math.PI, 0); sx.lineTo(cx + R * .75, cy + R * .9);
-      for (let k = 0; k < 4; k++) { const x1 = cx + R * .75 - (k + .5) * R * .375, x2 = cx + R * .75 - (k + 1) * R * .375; sx.quadraticCurveTo(x1, cy + R * (k % 2 ? 1.12 : .7) + Math.sin(t * 6 + k) * 3, x2, cy + R * .9); }
-      sx.closePath(); sx.fill();
-      sx.fillStyle = '#1b1f30'; sx.beginPath(); sx.ellipse(cx - R * .25, cy - R * .05, R * .1, R * .14, 0, 0, 7); sx.ellipse(cx + R * .25, cy - R * .05, R * .1, R * .14, 0, 0, 7); sx.fill();
-      sx.fillStyle = 'rgba(255,140,170,.5)'; sx.beginPath(); sx.ellipse(cx - R * .42, cy + R * .18, R * .1, R * .06, 0, 0, 7); sx.ellipse(cx + R * .42, cy + R * .18, R * .1, R * .06, 0, 0, 7); sx.fill();
-      // Raumhelm aus Glas
-      const hg = sx.createRadialGradient(cx - R * .35, cy - R * .45, R * .1, cx, cy - R * .05, R * 1.05);
-      hg.addColorStop(0, 'rgba(255,255,255,.35)'); hg.addColorStop(.7, 'rgba(140,200,255,.12)'); hg.addColorStop(1, 'rgba(140,200,255,.3)');
-      sx.fillStyle = hg; sx.strokeStyle = 'rgba(200,225,255,.9)'; sx.lineWidth = 3;
-      sx.beginPath(); sx.arc(cx, cy - R * .05, R * 1.02, 0, 7); sx.fill(); sx.stroke();
-      sx.fillStyle = 'rgba(255,255,255,.75)'; sx.beginPath(); sx.ellipse(cx - R * .5, cy - R * .6, R * .18, R * .08, -.7, 0, 7); sx.fill();
-      sx.fillStyle = '#c9cfdc'; sx.beginPath(); sx.roundRect(cx - R * .7, cy + R * .86, R * 1.4, R * .18, 6); sx.fill();
-      // Antenne
-      sx.strokeStyle = '#c9cfdc'; sx.lineWidth = 3; sx.beginPath(); sx.moveTo(cx + R * .5, cy - R * .9); sx.lineTo(cx + R * .7, cy - R * 1.3); sx.stroke();
-      sx.fillStyle = (t % 1) < .5 ? '#ff4d4d' : '#7a2020'; sx.beginPath(); sx.arc(cx + R * .7, cy - R * 1.3, 5, 0, 7); sx.fill();
-      // Schrift
-      sx.textAlign = 'center'; sx.fillStyle = '#ffffff';
-      sx.font = `900 ${R * .62}px system-ui`; sx.fillText('Kiel', cx, cy + R * 1.75);
-      sx.font = `600 ${R * .2}px system-ui`; sx.fillStyle = '#b5c0dc'; sx.fillText('G A M E   S T U D I O', cx, cy + R * 2.08);
-      const ta = Math.max(0, Math.min(1, (t - .8) * 2));
-      sx.globalAlpha = ta;
-      sx.font = `900 ${R * .5}px system-ui`; sx.fillStyle = '#ffd36b'; sx.fillText('🌙 Mondsauger', cx, h * .82);
-      sx.font = `600 ${Math.max(13, R * .16)}px system-ui`; sx.fillStyle = 'rgba(255,255,255,' + (.5 + .5 * Math.sin(t * 4)) + ')'; sx.fillText('Tippen zum Starten', cx, h * .82 + R * .45);
-      sx.globalAlpha = 1;
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  })();
 })();
 </script>
 </body>
