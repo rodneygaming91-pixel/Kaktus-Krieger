@@ -205,7 +205,7 @@
   let toolLvl = 0, tankLvl = 0, speedLvl = 0;
   let tool = TOOLS[0];
   let tank = 0, tankMax = 50, money = 0;
-  let laps = 0, travelX = 0;
+  let laps = 0, travelX = 0, travelY = 0, flip = 0; // flip: nach Fahrt über einen Pol ist die Ansicht gedreht
   const tankCap = l => Math.round(50 * Math.pow(1.6, l));
   const tankCost = l => Math.round(30 * Math.pow(2, l));
   const speedOf = l => 170 + 25 * l;
@@ -606,8 +606,9 @@
         const label = b.t === 'lager' ? T.icon + ' ' + fmtN(b.st.dust) + '/' + fmtN(T.cap) + ' · 🟨 ' + b.st.sand + ' · 🧱 ' + b.st.brick
           : T.icon + ' ' + b.st[T.input] + '/' + T.inCap + ' ' + (T.input === 'dust' ? 'Staub' : 'Sand') + ' · ' + ITEMS[T.output].icon + ' ' + b.st[T.output];
         const tw = ctx.measureText(label).width + 14;
-        ctx.fillStyle = 'rgba(10,12,30,.8)'; ctx.beginPath(); ctx.roundRect(x + w / 2 - tw / 2, y - 26, tw, 22, 11); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.fillText(label, x + w / 2, y - 10);
+        const ly = flip ? y + h + 26 : y - 26; // Schild immer oberhalb (auf dem Bildschirm)
+        ctx.fillStyle = 'rgba(10,12,30,.8)'; ctx.beginPath(); ctx.roundRect(x + w / 2 - tw / 2, ly - (flip ? 22 : 0), tw, 22, 11); ctx.fill();
+        ctx.fillStyle = '#fff'; uText(label, x + w / 2, flip ? ly - 6 : ly + 16);
       }
     }
     if (!placing) return;
@@ -627,7 +628,7 @@
     if (placing.t === 'band') {
       ctx.save(); ctx.translate(x + BG / 2, y + BG / 2); ctx.rotate(placing.dir * Math.PI / 2);
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(-10, -14); ctx.lineTo(-10, 14); ctx.fill(); ctx.restore();
-    } else { ctx.font = '40px system-ui'; ctx.textAlign = 'center'; ctx.fillText(T.icon, x + T.w * BG / 2, y + T.h * BG / 2 + 14); }
+    } else { ctx.font = '40px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; uText(T.icon, x + T.w * BG / 2, y + T.h * BG / 2); ctx.textBaseline = 'alphabetic'; }
   }
 
   // ---------- Speichern & Laden ----------
@@ -655,7 +656,7 @@
     if (saveBlocked) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, hasRover, laps, travelX,
+        world: WORLD_VER, money, tank, toolLvl, tankLvl, speedLvl, hasRover, laps, travelX, travelY, flip,
         buildings: buildings.map(b => ({ t: b.t, gx: b.gx, gy: b.gy, st: b.st, dir: b.dir, it: b.it })), carry, chain: 2,
         px: player.x, py: player.y, dust: packDust(), t: Date.now()
       }));
@@ -671,7 +672,7 @@
     hasRover = !!s.hasRover; recalc(); tank = Math.min(s.tank | 0, tankMax);
     laps = s.laps | 0;
     if (s.world === WORLD_VER) {
-      travelX = +s.travelX || 0;
+      travelX = +s.travelX || 0; travelY = +s.travelY || 0; flip = s.flip ? 1 : 0;
       // Alte Spielstände (vor Mondsand/Mondziegel): Presse → Mühle, Mondstein → Mondsand
       const old = s.chain !== 2;
       const kOf = k => old && k === 'stone' ? 'sand' : k;
@@ -832,7 +833,7 @@
     lmx.setTransform(1, 0, 0, 1, 0, 0); lmx.globalCompositeOperation = 'source-over';
     lmx.clearRect(0, 0, lm.width, lm.height);
     lmx.fillStyle = `rgba(4,7,22,${night * .72})`; lmx.fillRect(0, 0, lm.width, lm.height);
-    lmx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - player.x * z), DPR * (H / 2 - player.y * z));
+    wT(lmx);
     lmx.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a = 1) => { const g = lmx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lmx.fillStyle = g; lmx.beginPath(); lmx.arc(x, y, r, 0, 7); lmx.fill(); };
     hole(player.x, player.y, hasRover ? 130 : 90, .9);
@@ -851,7 +852,7 @@
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lm, 0, 0);
     // warmer Schein der Scheinwerfer
-    ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - player.x * z), DPR * (H / 2 - player.y * z));
+    wT(ctx);
     const wg = ctx.createRadialGradient(player.x, player.y, 10, player.x, player.y, len);
     wg.addColorStop(0, `rgba(255,230,170,${.16 * night})`); wg.addColorStop(1, 'rgba(255,230,170,0)');
     ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.arc(player.x, player.y, len, a0 - spread, a0 + spread); ctx.closePath(); ctx.fill();
@@ -922,9 +923,9 @@
     for (let i = pops.length - 1; i >= 0; i--) {
       const p = pops[i]; p.t += dt;
       if (p.t > 1.4) { pops.splice(i, 1); continue; }
-      const a = Math.min(1, (1.4 - p.t) * 2), x = player.x + wd(p.x - player.x), y = p.y - p.t * 50 / Math.max(z, .3);
-      ctx.lineWidth = fs * .18; ctx.strokeStyle = `rgba(40,25,0,${a})`; ctx.strokeText(p.text + ' 🌙', x, y);
-      ctx.fillStyle = `rgba(255,215,110,${a})`; ctx.fillText(p.text + ' 🌙', x, y);
+      const a = Math.min(1, (1.4 - p.t) * 2), x = player.x + wd(p.x - player.x), y = p.y - (flip ? -1 : 1) * p.t * 50 / Math.max(z, .3);
+      ctx.lineWidth = fs * .18; ctx.strokeStyle = `rgba(40,25,0,${a})`;
+      ctx.fillStyle = `rgba(255,215,110,${a})`; uText(p.text + ' 🌙', x, y, true);
     }
   }
 
@@ -967,12 +968,22 @@
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     moving += ((ml > 0.05 ? 1 : 0) - moving) * Math.min(1, dt * 8);
     walk += ml * player.speed * dt;
-    if (ml > 0.05) { player.angle = Math.atan2(my, mx); addTrack(); }
-    const stepX = mx * player.speed * dt;
-    player.x = wrap(player.x + stepX);
-    player.y = Math.max(20, Math.min(WY - 20, player.y + my * player.speed * dt));
-    travelX += stepX;
-    if (Math.abs(travelX) >= WX) { travelX -= Math.sign(travelX) * WX; laps++; say('🌕 Mond umrundet! (' + laps + '×)', 3); }
+    const sg = flip ? -1 : 1, wmx = mx * sg, wmy = my * sg; // Bildschirm-Richtung → Mond-Richtung
+    if (ml > 0.05) { player.angle = Math.atan2(wmy, wmx); addTrack(); }
+    player.x = wrap(player.x + wmx * player.speed * dt);
+    player.y += wmy * player.speed * dt;
+    // Über den Nord- oder Südpol: auf der anderen Seite des Mondes weiter, Ansicht dreht sich mit
+    if (player.y < 0 || player.y > WY) {
+      player.y = player.y < 0 ? -player.y : 2 * WY - player.y;
+      player.x = wrap(player.x + WX / 2); flip ^= 1; player.angle += Math.PI; lastTrack = null;
+      say(player.y < WY / 2 ? '🧭 Über den Nordpol!' : '🧭 Über den Südpol!', 2);
+    }
+    // Umrundung: einmal 16.000 in eine Richtung (egal ob über die Pole oder am Äquator entlang)
+    travelX += mx * player.speed * dt; travelY += my * player.speed * dt;
+    if (Math.abs(travelX) >= WX || Math.abs(travelY) >= WX) {
+      if (Math.abs(travelX) >= WX) travelX -= Math.sign(travelX) * WX; else travelY -= Math.sign(travelY) * WX;
+      laps++; say('🌕 Einmal um den ganzen Mond! (' + laps + '×)', 3);
+    }
 
     suck(); sell(dt);
     updatePlacing(); interactBuildings(dt); runMachines(dt); runBelts(dt); if (storeMsgT > 0) storeMsgT -= dt;
@@ -1137,34 +1148,53 @@
     ctx.beginPath(); ctx.arc(h.cx, h.cy, h.R, 0, Math.PI * 2); ctx.stroke();
   }
 
-  let fxDt = 0;
-  function drawFlatView() {
-    const z = zoom;
-    ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - player.x * z), DPR * (H / 2 - player.y * z));
-    ctx.imageSmoothingEnabled = false;
-    const x0 = player.x - W / 2 / z, x1 = player.x + W / 2 / z, y0 = Math.max(0, player.y - H / 2 / z), y1 = Math.min(WY, player.y + H / 2 / z);
-    // Boden-Kacheln
-    for (let tx = Math.floor(x0 / TILE) * TILE; tx < x1; tx += TILE)
-      for (let ty = Math.floor(y0 / TILE) * TILE; ty < y1; ty += TILE) {
-        const hgt = Math.min(TILE, WY - ty); if (hgt <= 0) continue;
-        ctx.drawImage(base, 0, 0, TILE, hgt, tx, ty, TILE, hgt);
-      }
-    // Staub (nur der sichtbare Ausschnitt, auch über den Rand rundherum) – erst in eine Zwischenebene,
-    // dann kommt die feine Körnung nur auf die Stellen, wo noch Staub liegt
+  // Nach einer Fahrt über den Pol ist man „auf dem Kopf“ unterwegs: die Ansicht wird um 180° gedreht,
+  // damit vorwärts weiter oben auf dem Bildschirm ist.
+  function wT(c, ex) {
+    const sg = flip ? -1 : 1, z = zoom;
+    c.setTransform(sg * DPR * z, 0, 0, sg * DPR * z, DPR * (W / 2 - sg * player.x * z), DPR * (H / 2 - sg * player.y * z));
+    if (ex) c.transform(ex[0], ex[1], ex[2], ex[3], ex[4], ex[5]);
+  }
+  // Text bleibt immer lesbar (auch wenn die Ansicht gedreht ist)
+  function uText(str, x, y, stroke) {
+    if (!flip) { if (stroke) ctx.strokeText(str, x, y); ctx.fillText(str, x, y); return; }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI); if (stroke) ctx.strokeText(str, 0, 0); ctx.fillText(str, 0, 0); ctx.restore();
+  }
+  // Boden und Staub zeichnen – für die eigene Seite und, nahe am Pol, für die andere Seite des Mondes dahinter
+  function drawGround(z, x0, x1, yv0, yv1) {
+    const passes = [{ ex: null, qx0: x0, qx1: x1, qy0: Math.max(0, yv0), qy1: Math.min(WY, yv1) }];
+    const mx = 2 * player.x + WX / 2;
+    if (yv0 < 0) passes.push({ ex: [-1, 0, 0, -1, mx, 0], qx0: mx - x1, qx1: mx - x0, qy0: 0, qy1: Math.min(WY, -yv0) });
+    if (yv1 > WY) passes.push({ ex: [-1, 0, 0, -1, mx, 2 * WY], qx0: mx - x1, qx1: mx - x0, qy0: Math.max(0, 2 * WY - yv1), qy1: WY });
     if (dv.width !== cv.width || dv.height !== cv.height) { dv.width = cv.width; dv.height = cv.height; speckPat = null; }
     if (!speckPat) speckPat = dvx.createPattern(speck, 'repeat');
     dvx.setTransform(1, 0, 0, 1, 0, 0); dvx.globalCompositeOperation = 'source-over'; dvx.clearRect(0, 0, dv.width, dv.height);
-    dvx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - player.x * z), DPR * (H / 2 - player.y * z));
-    dvx.imageSmoothingEnabled = true; // weiche, runde Saugkanten
-    for (const ox of [-WX, 0, WX]) {
-      const cx0 = Math.max(0, Math.floor((x0 - ox) / CELL)), cx1 = Math.min(NX, Math.ceil((x1 - ox) / CELL));
-      const cy0 = Math.max(0, Math.floor(y0 / CELL)), cy1 = Math.min(NY, Math.ceil(y1 / CELL));
-      if (cx1 > cx0 && cy1 > cy0) dvx.drawImage(dl, cx0, cy0, cx1 - cx0, cy1 - cy0, ox + cx0 * CELL, cy0 * CELL, (cx1 - cx0) * CELL, (cy1 - cy0) * CELL);
+    for (const ps of passes) {
+      if (ps.qy1 <= ps.qy0) continue;
+      wT(ctx, ps.ex); ctx.imageSmoothingEnabled = false;
+      for (let tx = Math.floor(ps.qx0 / TILE) * TILE; tx < ps.qx1; tx += TILE)
+        for (let ty = Math.floor(ps.qy0 / TILE) * TILE; ty < ps.qy1; ty += TILE) {
+          const hgt = Math.min(TILE, WY - ty); if (hgt <= 0) continue;
+          ctx.drawImage(base, 0, 0, TILE, hgt, tx, ty, TILE, hgt);
+        }
+      wT(dvx, ps.ex); dvx.imageSmoothingEnabled = true; // weiche, runde Saugkanten
+      for (let ox = Math.floor(ps.qx0 / WX) * WX; ox < ps.qx1; ox += WX) {
+        const cx0 = Math.max(0, Math.floor((ps.qx0 - ox) / CELL)), cx1 = Math.min(NX, Math.ceil((ps.qx1 - ox) / CELL));
+        const cy0 = Math.max(0, Math.floor(ps.qy0 / CELL)), cy1 = Math.min(NY, Math.ceil(ps.qy1 / CELL));
+        if (cx1 > cx0 && cy1 > cy0) dvx.drawImage(dl, cx0, cy0, cx1 - cx0, cy1 - cy0, ox + cx0 * CELL, cy0 * CELL, (cx1 - cx0) * CELL, (cy1 - cy0) * CELL);
+      }
     }
-    if (z > 0.15) { dvx.globalCompositeOperation = 'source-atop'; dvx.fillStyle = speckPat; dvx.fillRect(x0, y0, x1 - x0, y1 - y0); }
+    if (z > 0.15) { wT(dvx); dvx.globalCompositeOperation = 'source-atop'; dvx.fillStyle = speckPat; dvx.fillRect(x0, yv0, x1 - x0, yv1 - yv0); }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dv, 0, 0);
-    ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - player.x * z), DPR * (H / 2 - player.y * z));
-    ctx.imageSmoothingEnabled = true;
+    wT(ctx); ctx.imageSmoothingEnabled = true;
+  }
+
+  let fxDt = 0;
+  function drawFlatView() {
+    const z = zoom;
+    const x0 = player.x - W / 2 / z, x1 = player.x + W / 2 / z, yv0 = player.y - H / 2 / z, yv1 = player.y + H / 2 / z;
+    const y0 = Math.max(0, yv0), y1 = Math.min(WY, yv1);
+    drawGround(z, x0, x1, yv0, yv1);
     // Sternenstaub funkelt
     if (z > 0.2) {
       const slot = Math.floor(tGlobal * 3);
@@ -1259,7 +1289,7 @@
     ctx.fillStyle = '#4a5165'; ctx.beginPath(); ctx.arc(lx, ly, 30, 0, 7); ctx.fill();
     ctx.strokeStyle = '#ffcc33'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly, 24, 0, 7); ctx.stroke();
     ctx.fillStyle = '#ffcc33'; ctx.font = 'bold 26px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('H', lx, ly + 1);
+    uText('H', lx, ly + 1);
     for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, on = Math.sin(t * 4 + k) > 0;
       ctx.fillStyle = on ? '#7dffb0' : '#2b5a3d'; ctx.beginPath(); ctx.arc(lx + Math.cos(a) * 30, ly + Math.sin(a) * 30, 3, 0, 7); ctx.fill(); }
 
@@ -1319,9 +1349,10 @@
     if (z > 0.3) {
       ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       const label = '🌙 MONDBASIS · ANKAUF', tw = ctx.measureText(label).width + 16;
-      ctx.fillStyle = 'rgba(10,12,30,.85)'; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - R - 30, tw, 22, 11); ctx.fill();
+      const sy0 = flip ? y + R + 8 : y - R - 30;
+      ctx.fillStyle = 'rgba(10,12,30,.85)'; ctx.beginPath(); ctx.roundRect(x - tw / 2, sy0, tw, 22, 11); ctx.fill();
       ctx.strokeStyle = 'rgba(90,200,255,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.fillText(label, x, y - R - 14);
+      ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; uText(label, x, sy0 + 11);
     }
     ctx.textBaseline = 'alphabetic';
     ctx.restore();
@@ -1378,6 +1409,7 @@
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, 7); ctx.fill();
     const S = Math.max(48, Math.min(300, Math.round(R * 2 * Math.min(DPR, 1.5))));
     renderGlobe(S);
+    ctx.save(); if (flip) { ctx.translate(cx, cy); ctx.rotate(Math.PI); ctx.translate(-cx, -cy); } // nach Polfahrt mitgedreht
     ctx.drawImage(globe, cx - R, cy - R, R * 2, R * 2);
     // Gebäude als kleine Punkte
     for (const bd of buildings) { if (bd.t === 'band') continue; const T = BTYPES[bd.t], q = onGlobe(bd.gx * BG + T.w * BG / 2, bd.gy * BG + T.h * BG / 2, R, cx, cy); if (q) { ctx.fillStyle = '#c99a5b'; ctx.fillRect(q[0] - 3, q[1] - 3, 6, 6); } }
@@ -1387,6 +1419,7 @@
       ctx.fillStyle = '#5ac8ff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(st[0], st[1], Math.max(4, R * .025), 0, 7); ctx.fill(); ctx.stroke();
     }
+    ctx.restore();
     // Spieler (Mitte), pulsiert
     const pr = 4 + Math.sin(tGlobal * 5) * 1.5;
     ctx.fillStyle = '#ffd36b'; ctx.strokeStyle = '#2a1d00'; ctx.lineWidth = 2;

@@ -7905,7 +7905,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&km){kmS().
 $('kmBtn').onclick=kmOpen;
 // 09.12.2026: Mondsauger – eigenständiges Minispiel, Spielstand liegt getrennt (mondsauger_save_v1)
 function msOpen(){if(!$('modal').hidden||editing||pending||km||hd||sv)return;let ov=$('msOv');if(!ov){ov=document.createElement('div');ov.id='msOv';document.body.appendChild(ov);}
-ov.innerHTML='<iframe src="mondsauger.html?v=13" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
+ov.innerHTML='<iframe src="mondsauger.html?v=14" title="Mondsauger" allow="fullscreen"></iframe><button id="msClose" type="button" aria-label="Schließen">✕</button>';ov.hidden=false;document.body.classList.add('hdon');
 $('msClose').onclick=msClose;}
 function msClose(){const ov=$('msOv');if(ov){const f=ov.querySelector('iframe');try{f&&f.contentWindow&&f.contentWindow.dispatchEvent(new Event('pagehide'));}catch(e){}ov.hidden=true;ov.innerHTML='';}document.body.classList.remove('hdon');lastHud='';}
 $('msBtn').onclick=msOpen;
@@ -8682,6 +8682,10 @@ const PATCHES=[
    hero:['🐉 Angriffe werden gezählt','Bei sehr hoher Kampfkraft wurden Angriffe auf den Welt- und Allianz-Boss nicht gezählt. Das ist behoben.'],
    items:()=>[['Nicht verloren:','Die fehlgeschlagenen Angriffe wurden nicht verbraucht – du hast sie heute noch.'],
      ['Kein Verlassen mehr:','Während ein Boss-Kampf läuft, sind die anderen Knöpfe im Fenster gesperrt, bis der Kampf vorbei ist.']]},
+  {id:'pn270',date:'2026-12-09',title:'Mondsauger: Über die Pole',hero:['🧭 Kein Ende mehr am Pol','Du kannst jetzt in jede Richtung einmal komplett um den Mond fahren – auch über den Nord- und Südpol. Hinter dem Pol geht es auf der anderen Seite des Mondes weiter.'],
+   items:()=>['🧭 Am Pol fährst du einfach drüber, die Ansicht dreht sich mit, sodass vorwärts vorwärts bleibt','🌑 Kein schwarzer Rand mehr am Pol – dahinter siehst du schon die andere Seite des Mondes','🌕 Jede komplette Runde zählt, egal in welche Richtung'],
+  en:{title:'Moon Sweeper: over the poles',hero:['🧭 No more end at the pole','You can now drive all the way around the moon in any direction – including over the north and south pole. Beyond the pole you continue on the other side of the moon.'],
+   items:()=>['🧭 At the pole you simply drive over it, the view turns with you so forward stays forward','🌑 No more black edge at the pole – you already see the other side of the moon behind it','🌕 Every full lap counts, in any direction']}},
   {id:'pn269',date:'2026-12-09',title:'Mondsauger: Ein echter Mond',hero:['🌕 Horizont & Mondfarben','Oben im Bild siehst du jetzt den gekrümmten Mondrand und dahinter das All mit der Erde. Beim Rauszoomen wird daraus Stück für Stück die ganze Mondkugel.'],
    items:()=>['🌍 Gekrümmter Horizont mit Weltall und Erde am oberen Bildrand','🔭 Beim Rauszoomen biegt sich die Oberfläche immer stärker zur Kugel','🌑 Echte Mondfarben: neutrales Grau, dunkle Krater und harte, schwarze Schatten'],
   en:{title:'Moon Sweeper: a real moon',hero:['🌕 Horizon & moon colours','At the top of the screen you now see the curved edge of the moon with space and the Earth behind it. Zooming out turns it into the whole moon sphere step by step.'],
